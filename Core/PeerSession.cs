@@ -16,6 +16,7 @@ namespace BluetoothChat
         private readonly object _nickLock = new object();
         private string _nickname;
         private string _announcedId;
+        private string _capabilities = string.Empty;
         private int _closed;
         private int _historySent;
         private long _lastSeenTicks;
@@ -66,6 +67,31 @@ namespace BluetoothChat
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             lock (_nickLock) { _announcedId = value.Trim(); }
+        }
+
+        /// <summary>Optional capabilities advertised by the peer in HELLO/NICK.</summary>
+        public bool SetCapabilities(string value)
+        {
+            string clean = value ?? string.Empty;
+            lock (_nickLock)
+            {
+                if (string.Equals(_capabilities, clean, StringComparison.OrdinalIgnoreCase)) return false;
+                _capabilities = clean;
+                return true;
+            }
+        }
+
+        public bool Supports(string capability)
+        {
+            if (string.IsNullOrWhiteSpace(capability)) return false;
+            string caps;
+            lock (_nickLock) { caps = _capabilities; }
+            if (string.IsNullOrEmpty(caps)) return false;
+            foreach (string part in caps.Split(','))
+            {
+                if (string.Equals(part.Trim(), capability, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
         /// <summary>Returns true when the visible nickname actually changed.</summary>

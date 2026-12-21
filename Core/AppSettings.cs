@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 
 namespace BluetoothChat
 {
@@ -11,8 +10,8 @@ namespace BluetoothChat
         public const int FileChunkSize = 32 * 1024;           // 32 KB
         public const int MaxHeaderBytes = 8 * 1024;           // one JSON line
 
-        public const int PingIntervalSeconds = 15;
-        public const int PeerTimeoutSeconds = 45;
+        public const int PingIntervalSeconds = 12;
+        public const int PeerTimeoutSeconds = 36;
         public const int MaintenanceIntervalMs = 5000;
         public const int ConnectTimeoutMs = 20000;
 
@@ -25,15 +24,28 @@ namespace BluetoothChat
         /// <summary>Public FILE frames are relayed in the mesh. Disable to save radio bandwidth.</summary>
         public const bool RelayPublicFiles = true;
 
-        public static string AppDataDir { get; } =
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BluetoothChat");
+        // ---- typing indicator (client-side timing, no wire contract changes) ----
+        public const int TypingRepeatMs = 2500;      // resend "still typing" while composing
+        public const int TypingIdleMs = 1800;        // stop typing after this much keyboard silence
+        public const int TypingExpiryMs = 5500;      // remote indicator disappears after this
 
-        public static string ReceivedFilesDir { get; } = Path.Combine(AppDataDir, "ReceivedFiles");
+        // ---- automatic reconnection of dropped outbound peers ----
+        public static readonly int[] ReconnectDelaysMs = { 1500, 3500, 7000, 12000, 18000 };
+        public const int ReconnectAttemptTimeoutMs = 8000;
+
+        public static string AppDataDir { get; } =
+            System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BluetoothChat");
+
+        public static string ReceivedFilesDir { get; } =
+            System.IO.Path.Combine(AppDataDir, "ReceivedFiles");
+
+        public static string PreferencesFile { get; } =
+            System.IO.Path.Combine(AppDataDir, "settings.json");
 
         public static void EnsureFolders()
         {
-            Directory.CreateDirectory(AppDataDir);
-            Directory.CreateDirectory(ReceivedFilesDir);
+            System.IO.Directory.CreateDirectory(AppDataDir);
+            System.IO.Directory.CreateDirectory(ReceivedFilesDir);
         }
     }
 }

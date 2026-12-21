@@ -19,6 +19,14 @@ namespace BluetoothChat
         public const string TypeNick = "NICK";
         public const string TypePing = "PING";
         public const string TypePong = "PONG";
+        public const string TypeTyping = "TYPING";
+        public const string TypeGame = "GAME";
+
+        /// <summary>Advertised in HELLO/NICK; older peers safely ignore extra fields and unknown frames.</summary>
+        public const string AppVersion = "1.5";
+        public const string CapTyping = "typing";
+        public const string CapGames = "games";
+        public const string HelloCapabilities = CapTyping + "," + CapGames;
 
         private static readonly JsonSerializerSettings SerializerSettings = new JsonSerializerSettings
         {
@@ -42,7 +50,7 @@ namespace BluetoothChat
         {
             string json = JsonConvert.SerializeObject(frame, SerializerSettings);
             if (json.IndexOf('\n') >= 0 || json.IndexOf('\r') >= 0)
-                throw new InvalidOperationException("A frame header must not contain line breaks.");
+                throw new InvalidOperationException(Loc.ErrFrameLineBreak);
             return Encoding.UTF8.GetBytes(json + "\n");
         }
 
@@ -50,7 +58,7 @@ namespace BluetoothChat
         {
             Frame frame = JsonConvert.DeserializeObject<Frame>(json, SerializerSettings);
             if (frame == null || string.IsNullOrWhiteSpace(frame.PayloadType))
-                throw new InvalidDataException("Malformed frame: missing payloadType.");
+                throw new InvalidDataException(Loc.ErrMalformedMissingType);
             frame.PayloadType = frame.PayloadType.Trim().ToUpperInvariant();
             return frame;
         }
@@ -63,7 +71,9 @@ namespace BluetoothChat
                 PayloadType = TypeHello,
                 SenderId = senderId,
                 SenderNickname = nickname,
-                TimestampUtc = NowUnixMs()
+                TimestampUtc = NowUnixMs(),
+                AppVersion = AppVersion,
+                Capabilities = HelloCapabilities
             };
         }
 
@@ -75,7 +85,43 @@ namespace BluetoothChat
                 PayloadType = TypeNick,
                 SenderId = senderId,
                 SenderNickname = nickname,
-                TimestampUtc = NowUnixMs()
+                TimestampUtc = NowUnixMs(),
+                AppVersion = AppVersion,
+                Capabilities = HelloCapabilities
+            };
+        }
+
+        /// <summary>
+        /// Ephemeral typing signal. 1.4 peers advertise "typing" in HELLO before any
+        /// TYPING frame is sent to them; 1.3 peers never see this frame type at all.
+        /// </summary>
+        public static Frame Typing(string senderId, string nickname, string scope, string targetId, bool isTyping)
+        {
+            return new Frame
+            {
+                MessageId = NewMessageId(),
+                PayloadType = TypeTyping,
+                Scope = scope,
+                SenderId = senderId,
+                SenderNickname = nickname,
+                TargetId = targetId,
+                TimestampUtc = NowUnixMs(),
+                IsTyping = isTyping
+            };
+        }
+
+        public static Frame Game(string senderId, string nickname, string targetId, string gameData)
+        {
+            return new Frame
+            {
+                MessageId = NewMessageId(),
+                PayloadType = TypeGame,
+                Scope = PrivateScope,
+                SenderId = senderId,
+                SenderNickname = nickname,
+                TargetId = targetId,
+                TimestampUtc = NowUnixMs(),
+                GameData = gameData
             };
         }
 

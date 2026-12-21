@@ -26,10 +26,10 @@ namespace BluetoothChat
             if (peer == null) throw new ArgumentNullException(nameof(peer));
 
             var info = new FileInfo(filePath);
-            if (!info.Exists) throw new FileNotFoundException("The selected file no longer exists.", filePath);
-            if (info.Length <= 0) throw new InvalidOperationException("Empty files cannot be sent.");
+            if (!info.Exists) throw new FileNotFoundException(Loc.SelectedFileMissing, filePath);
+            if (info.Length <= 0) throw new InvalidOperationException(Loc.EmptyFilesNotAllowed);
             if (info.Length > AppSettings.MaxFileBytes)
-                throw new InvalidOperationException("File exceeds the " + (AppSettings.MaxFileBytes / (1024 * 1024)) + " MB limit.");
+                throw new InvalidOperationException(Loc.FileExceedsLimit((int)(AppSettings.MaxFileBytes / (1024 * 1024))));
 
             frame.PayloadType = Protocol.TypeFile;
             frame.FileName = FileNames.Sanitize(string.IsNullOrWhiteSpace(frame.FileName) ? info.Name : frame.FileName);
@@ -53,7 +53,7 @@ namespace BluetoothChat
                         ct.ThrowIfCancellationRequested();
 
                         int read = await fs.ReadAsync(buffer, 0, buffer.Length, ct).ConfigureAwait(false);
-                        if (read <= 0) throw new EndOfStreamException("File shrank while it was being sent.");
+                        if (read <= 0) throw new EndOfStreamException(Loc.ErrFileShrank);
 
                         await peer.Stream.WriteAsync(buffer, 0, read, ct).ConfigureAwait(false);
                         done += read;
@@ -99,9 +99,9 @@ namespace BluetoothChat
                                                    Action<TransferProgress> progress, CancellationToken ct)
         {
             if (peer == null) throw new ArgumentNullException(nameof(peer));
-            if (frame.FileSize <= 0) throw new InvalidDataException("Invalid file size in header.");
+            if (frame.FileSize <= 0) throw new InvalidDataException(Loc.ErrInvalidFileSize);
             if (frame.FileSize > AppSettings.MaxFileBytes)
-                throw new InvalidDataException("Incoming file exceeds the " + (AppSettings.MaxFileBytes / (1024 * 1024)) + " MB limit.");
+                throw new InvalidDataException(Loc.ErrIncomingFileTooLarge((int)(AppSettings.MaxFileBytes / (1024 * 1024))));
 
             AppSettings.EnsureFolders();
 

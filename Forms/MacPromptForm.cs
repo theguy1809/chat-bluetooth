@@ -10,44 +10,62 @@ namespace BluetoothChat.Forms
 
         public MacPromptForm()
         {
-            Text = "Join room by MAC";
+            Text = Loc.JoinRoomTitle;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
             MaximizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size(380, 118);
             Font = new Font("Segoe UI", 9F);
+            BackColor = Color.FromArgb(11, 17, 28);
+            ForeColor = Color.FromArgb(229, 238, 252);
 
+            int clientWidth = 400;
             var label = new Label
             {
-                Text = "Peer Bluetooth MAC address (e.g. AA:BB:CC:DD:EE:FF):",
-                Location = new Point(12, 12),
-                AutoSize = true
+                Text = Loc.JoinRoomPrompt,
+                Location = new Point(14, 14),
+                AutoSize = true,
+                MaximumSize = new Size(clientWidth - 28, 0),
+                ForeColor = ForeColor,
+                BackColor = BackColor
             };
 
+            int textTop = label.Bottom + 8;
             _textBox = new TextBox
             {
-                Location = new Point(12, 34),
-                Width = 356,
-                MaxLength = 32
+                Location = new Point(14, textTop),
+                Width = clientWidth - 28,
+                MaxLength = 32,
+                PlaceholderText = Loc.MacPlaceholder,
+                BackColor = Color.FromArgb(15, 23, 42),
+                ForeColor = ForeColor,
+                BorderStyle = BorderStyle.FixedSingle
             };
+
+            string okText = Loc.ConnectButton;
+            string cancelText = Loc.CancelButton;
+            int okW = System.Math.Max(84, TextRenderer.MeasureText(okText, Font).Width + 24);
+            int cancelW = System.Math.Max(84, TextRenderer.MeasureText(cancelText, Font).Width + 24);
+            int buttonY = textTop + _textBox.Height + 16;
 
             var ok = new Button
             {
-                Text = "Connect",
+                Text = okText,
                 DialogResult = DialogResult.OK,
-                Location = new Point(212, 76),
-                Size = new Size(75, 27)
+                Location = new Point(clientWidth - 14 - cancelW - 8 - okW, buttonY),
+                Size = new Size(okW, 28)
             };
 
             var cancel = new Button
             {
-                Text = "Cancel",
+                Text = cancelText,
                 DialogResult = DialogResult.Cancel,
-                Location = new Point(293, 76),
-                Size = new Size(75, 27)
+                Location = new Point(clientWidth - 14 - cancelW, buttonY),
+                Size = new Size(cancelW, 28)
             };
+
+            ClientSize = new Size(clientWidth, buttonY + 28 + 14);
 
             Controls.Add(label);
             Controls.Add(_textBox);

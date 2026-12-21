@@ -78,7 +78,7 @@ namespace BluetoothChat
                 }
             }
 
-            throw new IOException("Could not allocate a unique file name in " + directory);
+            throw new IOException(Loc.ErrNoUniqueFileName(directory));
         }
 
         public static string FormatSize(long bytes)

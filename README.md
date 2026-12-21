@@ -1,280 +1,123 @@
-# Bluetooth Chat (.NET Framework 4.8, WinForms)
+# Bluetooth Chat 1.5
 
-A multi-peer Bluetooth chat and small-file transfer app. Each instance can listen **and**
-connect at the same time (mesh), so any number of peers (default max 8) can share a
-**Public Room** and hold separate **1-on-1 private chats** over classic Bluetooth RFCOMM.
+A Windows desktop chat, file-transfer and mini-game app that runs entirely over **classic
+Bluetooth RFCOMM** — no Wi-Fi, router or internet connection is needed. Two PCs (or one PC
+with the built-in **Demo Peer**) can chat in a public room, open private 1-on-1 chats, send
+files up to 10 MB, and play **Chess**, **Caro** (Gomoku) and **Tag** (Chase) against each other.
 
-Runs on **Windows 10 and Windows 11**. The transport talks to Winsock directly
-(`AF_BTH` / `BTPROTO_RFCOMM`) instead of using the legacy Bluetooth radio APIs, which are
-unreliable on current Windows builds, and it does not depend on SDP records.
+Built with C# / WinForms on **.NET 8**. Ships as a single, self-contained `BluetoothChat.exe`
+for Windows 10/11 x64, so no runtime or installer is required.
 
-## 1. Requirements
+## Download and run
 
-- Windows 10 / 11 with a working Bluetooth adapter (classic RFCOMM, not BLE).
-- Visual Studio 2022 (with ".NET desktop development") **or** the .NET SDK 8+ for `dotnet build`.
-- .NET Framework 4.8 runtime (preinstalled on current Windows 10/11).
-- Two machines (or two Bluetooth adapters) to test a real connection.
+1. Download `BluetoothChat-1.5-win-x64.exe` from
+   [Releases](https://github.com/theguy1809/chat-bluetooth/releases/latest).
+2. Double-click it. The first launch may ask for the usual Windows SmartScreen confirmation
+   because the exe is not code-signed.
+3. Pair the two PCs once through Windows Bluetooth settings (or use **Scan Devices** →
+   **Pair Selected** inside the app), then start the app on both machines.
 
-## 2. Packages
+No admin rights, no .NET installation and no network access are required.
 
-The project already declares these in `BluetoothChat.csproj`:
+## Features
 
-| Package | Version | Why |
+- **Public room and private chats** — listen and connect at the same time (mesh), up to
+  8 peers, with unread badges and per-peer private channels.
+- **File transfer** — drag and drop files up to 10 MB; chunked at 32 KB with progress,
+  delivery states, and one-click Retry on a failed card.
+- **Typing indicators** — shown only to peers that advertise the `typing` capability.
+- **Rich, dark interface** — custom-drawn transcript with emoji picker, link detection,
+  file preview cards, high-DPI support and a single-file build.
+- **English / Tiếng Việt** — live language toggle in the top bar; remembers your choice.
+- **Demo Peer** — a local loopback peer for testing chat, typing, files and all three games
+  on a single PC.
+- **Games over Bluetooth** — play right inside the app over the same paired RFCOMM link,
+  with no Wi-Fi or internet involved.
+
+## Games (new in 1.5)
+
+Click **Games** in the top bar. Choose a tab, pick an opponent (a connected peer or
+**Demo Peer**), then click **Invite to play**. The host is player 1 and moves first; the
+guest is player 2. Moves are made by clicking a piece and then a highlighted destination.
+Use **Resign** to concede (with confirmation) and **Rematch** for another round. Closing
+the game window during a live match resigns it.
+
+| Game | Board | Rules |
 |---|---|---|
-| `InTheHand.Net.Bluetooth` | 4.1.40 | only for `BluetoothAddress` / `BluetoothEndPoint` types |
-| `Newtonsoft.Json` | 13.0.3 | one-line JSON frame headers |
-| `Microsoft.NETFramework.ReferenceAssemblies` | 1.0.3 | lets `dotnet build` target net48 without VS |
+| **Chess** | 8×8 | Full legal moves: castling, en passant, promotion (auto-queen when a pawn reaches the last rank), check, checkmate, stalemate and K+N vs K insufficient-material draw. Host plays White; guest plays Black. |
+| **Caro** | 15×15 | Five or more stones in a row (horizontal, vertical or diagonal) wins. Host plays X; guest plays O. |
+| **Tag (Chase)** | 9×9 | Four wall blocks. The red chaser (host) starts bottom-centre and moves first; the runner (guest) starts top-centre and cannot step onto the chaser. The chaser wins by landing on the runner; the runner wins by surviving 15 moves. |
 
-Restore/build from a terminal:
+All three games run peer-to-peer over the Bluetooth link: each move is a private `GAME`
+frame addressed to the opponent. The **Demo Peer** plays back automatically (a simple
+built-in bot) so you can try every game on one computer. Game frames never appear in chat.
+
+Compatibility: v1.5 advertises a `games` capability in its handshake. Older v1.3/v1.4
+peers still chat and share files normally; inviting one to a game shows a polite
+"peer needs a newer version" message, and older peers safely ignore the new frame type.
+
+## Using the app
+
+1. **Pair the two PCs** — in Windows Settings → Bluetooth, or in the app press
+   **Scan Devices**, select the other PC and press **Pair Selected** (confirm the code on
+   both machines). Make sure the other PC is discoverable if it does not appear.
+2. Start the app on both PCs. The **Nickname** box is pre-filled with the computer name;
+   edit it and press Enter to broadcast the change.
+3. On PC **A**, press **Listen**. The health pill shows the listening state. Auto-listen
+   can be left enabled so the app is ready as soon as it starts.
+4. On PC **B**, press **Scan Devices**, select PC **A**, and press **Connect** (or enter
+   its MAC address). Both sides now show each other in the channel list and public room.
+5. Chat in **Public Room**, start a private channel by selecting a peer, drop files on
+   the composer, or open **Games** for Chess, Caro or Tag.
+6. No second PC? Press **Add Demo Peer** to chat, transfer files and play games against a
+   local bot.
+
+The top bar also contains **Help** (in-app connection steps), **EN / VI** language toggle
+and a **sound** toggle. Preferences are saved to
+`%LocalAppData%\BluetoothChat\settings.json`.
+
+## Build from source
+
+Requirements: Windows 10/11 and the .NET 8 SDK.
 
 ```powershell
-dotnet restore
 dotnet build -c Release
+dotnet run -c Release
 ```
 
-Manual NuGet commands (equivalent):
+Packages used: `InTheHand.Net.Bluetooth` 4.1.40 (Bluetooth types) and `Newtonsoft.Json`
+13.0.3 (one-line JSON frame headers). The RFCOMM transport talks to Winsock directly
+(`AF_BTH` / `BTPROTO_RFCOMM`).
+
+### Single-file publish (self-contained, no .NET needed)
 
 ```powershell
-dotnet add package InTheHand.Net.Bluetooth --version 4.1.40
-dotnet add package Newtonsoft.Json --version 13.0.3
-dotnet add package Microsoft.NETFramework.ReferenceAssemblies --version 1.0.3
+dotnet publish -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true
 ```
 
-> If you use the Visual Studio Package Manager Console instead:
-> `Install-Package InTheHand.Net.Bluetooth -Version 4.1.40`
+The result is `bin\Release\net8.0-windows\win-x64\publish\BluetoothChat.exe`, which can be
+renamed to `BluetoothChat-1.5-win-x64.exe` and copied to any Windows 10/11 x64 PC.
 
-Run: `bin\Debug\net48\BluetoothChat.exe` (or F5 in Visual Studio).
+### MSI installer
 
-## 3. Using it
+An MSI is not required for normal use because the exe is already self-contained. If you
+prefer an installer, wrap the published folder with WiX Toolset v4 (`wix build`) or Inno
+Setup using the exe as the only payload.
 
-1. **Pair the two PCs** — Windows requires a paired link for RFCOMM. You can pair
-   without leaving the app: **Scan Devices** → select the other PC → **Pair Selected**,
-   then confirm the code on both machines. If the other PC is not listed, make it
-   discoverable first (open its Bluetooth settings, or tick *Allow Bluetooth devices to
-   find this PC* under *More Bluetooth options*), then scan again. Pairing in Windows
-   Settings works too.
-2. Start the app on both PCs. The **Nickname** is prefilled with the computer name;
-   edit it and press Enter (or leave the box) to broadcast the change.
-3. On PC **A**: press **Listen**. Status shows the RFCOMM channel it bound
-   (normally 15; it moves to 16–19 if 15 is taken).
-4. On PC **B**: press **Scan Devices** — it lists the devices Windows already knows
-   about immediately (paired or previously seen), then select the other PC and press
-   **Connect to Selected** (double-click also works). The client tries channels 15–19,
-   so the host's actual channel does not matter.
-5. The peer appears under **Rooms and online peers** with an unread counter when a
-   private message arrives. Click it to switch channels. The last 30 public lines are
-   replayed to a peer that connects later (grey `(history)` prefix).
-6. **This PC MAC** (the read-only bar under the top buttons) shows this machine's
-   Bluetooth address; **Copy** puts it on the clipboard so the other PC can use
-   **Join by MAC…**. Selecting a device in the list switches the bar to that device's
-   address (label changes to **Selected MAC**); clearing the selection shows this PC
-   again. The bar reads *(Bluetooth off)* until the adapter is usable — turn Bluetooth
-   on and click **Listen** to refresh it.
-7. Send text with **Enter**; **Shift+Enter** inserts a newline.
-8. **Select File… → Send File** sends to the active channel (Public Room = broadcast to
-   every connected peer, one at a time; private = that peer only).
-9. **Disconnect Selected Peer** drops one connection; **Stop Listening** stops accepting
-   new ones. Other peers are unaffected.
+## Protocol notes
 
-### Extra ways to join
+- One-line JSON frames over RFCOMM; public room uses `scope=PUBLIC`, private/typing/game
+  messages use `scope=PRIVATE` with the target peer id.
+- Capabilities are advertised in `HELLO` / `NICK` (`typing,games` in v1.5). Unknown fields
+  and unknown frame types are ignored by older versions.
+- File bodies are streamed as 32 KB chunks after the `FILE` header; transfers are verified
+  by size and reported with `FILE_UPDATE` states.
+- `GAME` frames carry a compact JSON payload (`action`, `game`, `from`, `move`, `note`)
+  and are validated and size-limited on receipt.
 
-- **Pair Selected** — starts the Windows pairing flow from inside the app
-  (`BluetoothAuthenticateDeviceEx`), so you never open Settings. The other PC still has
-  to confirm the code. On success it immediately tries to connect.
-- **Join by MAC…** — type a peer's Bluetooth address (`AA:BB:CC:DD:EE:FF` or
-  `AABBCCDDEEFF`) and connect directly. Useful when the list is empty or you already
-  know the address. It only succeeds against another copy of this app (which listens on
-  channels 15–19).
-- **Auto-Join** — takes the same device list, tries up to 5 devices with an 8-second
-  budget each until one answers, then stops. Press it again to abort after the current
-  attempt.
+## License
 
-Both buttons stay enabled even if Bluetooth looks unavailable, so you can turn the
-adapter on and retry without restarting; any real failure is reported in the status bar.
-
-### Testing without a second PC
-
-A Bluetooth radio cannot connect to itself, so a real RFCOMM session always needs two
-devices. To exercise the app on one machine, click **Add Demo Peer**:
-
-- it is a scripted peer injected into the real registry, read loop and router;
-- public messages are echoed back as `Demo echo: …`;
-- private messages get a `Demo reply: …` in the same private channel;
-- sent files are acknowledged with `Demo peer received file …`;
-- **Remove Demo Peer** disconnects it exactly like a Bluetooth peer.
-
-This needs no adapter at all and still exercises framing, dedup, channel isolation,
-unread badges and file progress. The one thing it cannot do is demonstrate the RFCOMM
-transport or a second machine's Windows stack.
-
-Received files land in:
-
-```
-%LOCALAPPDATA%\BluetoothChat\ReceivedFiles\
-```
-
-## 4. Project layout
-
-```
-Program.cs                     entry point, global exception dialogs
-Forms/MainForm.cs              UI logic, channel buffers, unread badges, file picker
-Forms/MainForm.Designer.cs     hand-written WinForms layout
-Models/ChatMessage.cs          ChatMessage, TransferProgress, DiscoveredDevice
-Core/AppSettings.cs            size limits, heartbeat intervals, paths
-Core/BluetoothAddressUtil.cs   MAC normalisation ("00112233AABB") / formatting
-Core/BtTransport.cs            native AF_BTH RFCOMM sockets, channel fallback
-Core/BluetoothPairing.cs       in-app Windows pairing prompt (no Settings)
-Core/PeerSession.cs            socket, stream, CTS, SemaphoreSlim write lock
-Core/ChatServer.cs             listener, accept loop, read loops, registry, heartbeat
-Core/MessageRouter.cs          handshake, routing, dedup, relay, send/receive
-Core/FileTransferService.cs    chunked file IO with progress and cleanup
-Core/FileNames.cs              sanitising, "name (1).ext" allocation
-Core/BluetoothDiscovery.cs     known-device list from the Windows Bluetooth cache
-Core/DemoPeer.cs               in-memory pipe + scripted peer (Add Demo Peer)
-Protocol/Frame.cs              frame DTO (JSON property names on the wire)
-Protocol/Protocol.cs           serialise/parse + frame factories
-Protocol/FrameReader.cs        ReadHeaderLineAsync, ReadExactAsync, DiscardAsync
-Protocol/DedupCache.cs         bounded message-id cache (loop prevention)
-app.manifest                   Windows 10/11 compatibility + DPI awareness
-```
-
-UI never touches a socket; `ChatServer` never touches a control. All UI updates are
-posted with `BeginInvoke` (`MainForm.Post`).
-
-### Transport note
-
-RFCOMM is used directly through Winsock (`socket(AF_BTH, SOCK_STREAM, BTPROTO_RFCOMM)`),
-with `BluetoothEndPoint` only for addressing. The listener binds the first free channel
-in **15–19** and callers try the same list, so no SDP record is needed and the app works
-even where 32feet's radio/inquiry APIs throw or return nothing. Windows still requires
-the two devices to be **paired**, and `BluetoothClient`/`BluetoothListener` are no longer
-used.
-
-## 5. Wire protocol
-
-Every frame is **one UTF-8 JSON line terminated by `\n`**. A `FILE` frame is followed by
-exactly `fileSize` raw bytes. There is no `StreamReader` anywhere, so text and binary can
-safely share one stream.
-
-```json
-{"messageId":"9f2c...","payloadType":"TEXT","scope":"PUBLIC","senderId":"00112233AABB",
- "senderNickname":"Alice","targetId":"PUBLIC","timestampUtc":1765000000000,"text":"hi"}
-```
-
-```json
-{"messageId":"c41d...","payloadType":"FILE","scope":"PRIVATE","senderId":"00112233AABB",
- "senderNickname":"Alice","targetId":"AABBCCDDEEFF","timestampUtc":1765000000123,
- "fileName":"notes.txt","fileSize":20480}
-<exactly 20480 bytes>
-```
-
-`payloadType` values: `TEXT`, `FILE`, `HISTORY`, `HELLO`, `NICK`, `PING`, `PONG`.
-
-### Handshake and nickname sync
-
-- Both sides send `HELLO` immediately after the socket is up; the receiver stores the
-  nickname and updates the peers list.
-- Editing the nickname broadcasts `NICK` to all current peers. New peers learn it from
-  the next `HELLO`.
-- Frames carry `senderNickname` anyway, so a display name is always available.
-
-### Late-joiner history
-
-Each instance keeps the last 30 **public** text lines it has seen (sent or received).
-When a peer's `HELLO` arrives, that snapshot is sent as `HISTORY` frames reusing the
-original `messageId`. The receiver shows them with a grey `(history)` prefix, adds the
-ids to `DedupCache` so the same line is never shown twice, and never re-relays or
-re-remembers them. History is memory-only and public-room-only; private chats and files
-are never replayed.
-
-### Routing
-
-| Frame | Action on receipt |
-|---|---|
-| `PUBLIC` TEXT/FILE | render in Public Room, then relay to every peer **except the sender** |
-| `PRIVATE` TEXT/FILE addressed to me | render in that peer's private channel |
-| `PRIVATE` addressed elsewhere | dropped, never relayed |
-| duplicate `messageId` | dropped (TEXT) / body drained and dropped (FILE) |
-
-`DedupCache` keeps the last 1000 ids for 10 minutes. Because relays reuse the same
-`messageId`, a mesh loop terminates after one hop per node. A `FILE` duplicate still has
-its bytes on the wire, so they are read and discarded to keep the stream in sync.
-
-### Heartbeat
-
-- `PING` every 15 s per peer; any inbound frame refreshes `LastSeen`.
-- The maintenance loop closes a peer after 45 s of silence.
-- `NetworkStream.ReadAsync` on .NET Framework cannot be cancelled; closing the socket
-  is what unblocks the read loop, which is why `ClosePeer` cancels the CTS and disposes
-  the stream/client.
-
-### Multi-peer safety
-
-- `ConcurrentDictionary<string, PeerSession>` keyed by normalized MAC.
-- One `SemaphoreSlim(1,1)` per peer. Text sends take it for a frame; file sends hold it
-  for the header **and** every body chunk, so bytes can never interleave.
-- A new connection from an already-connected MAC replaces the old session; the old one
-  is closed without touching other peers.
-
-## 6. File-transfer guarantees
-
-- Maximum **10 MB**, checked on the sender and again on the receiver *before* any buffer
-  allocation or disk write.
-- 32 KB chunks; the sender holds the peer write lock for the whole transfer.
-- Filename is reduced with `Path.GetFileName`, invalid/control characters are replaced,
-  reserved DOS names are prefixed, and length is capped.
-- Collisions become `name (1).ext`, `name (2).ext`, … using `FileMode.CreateNew`, so two
-  simultaneous receives cannot overwrite each other.
-- Any failure, cancellation or disconnect deletes the partial file in `finally`.
-- Public files are sent to peers **sequentially**; transfers report aggregate progress.
-
-## 7. Defaults (change in `Core/AppSettings.cs` and `Core/BtTransport.cs`)
-
-| Setting | Value |
-|---|---|
-| RFCOMM channels | 15, 16, 17, 18, 19 (first free on listen; all tried on connect) |
-| Max peers | 8 |
-| Max file | 10 MB |
-| Chunk | 32 KB |
-| Ping / timeout | 15 s / 45 s |
-| Connect timeout | 20 s |
-| Dedup | 1000 ids, 10 min |
-
-## 8. Troubleshooting
-
-- **"Bluetooth not detected"** — turn Bluetooth on, then click **Listen** or **Scan**
-  again; the buttons stay enabled on purpose. Check Device Manager for the adapter.
-- **"Could not open an RFCOMM listener on channels 15, 16 …"** — every candidate channel
-  is busy or the radio is off. Close other RFCOMM apps, or edit
-  `BtTransport.ChannelCandidates`.
-- **"No chat host answered on …"** — the other PC did not press **Listen**, is out of
-  range, or is not paired. Press **Pair Selected** (or pair in Windows Settings); a
-  pairing prompt may be hidden behind the app window.
-- **Device list is empty** — Windows shows devices that are paired or previously seen.
-  Pair the target in Settings → Bluetooth & devices, then press **Scan Devices** again.
-- **"Malformed frame" / connection drops** — the peer sent a corrupt header; only that
-  connection is closed.
-- **File rejected** — over 10 MB, empty, locked by another program, or the peer exceeded
-  the limit. The partial file is deleted automatically.
-
-## 9. Known limitations (by design for v1)
-
-- No application-layer encryption or authentication: security relies on Bluetooth
-  pairing. `senderId`/`senderNickname` are advisory.
-- Public file relay is flood-based, so a full mesh can carry duplicate file bytes that
-  receivers discard (`AppSettings.RelayPublicFiles = false` disables file relay).
-- History is in-memory only; closing the app clears it. Received files persist.
-- No transfer resume: an interrupted file must be sent again.
-- Windows still requires the two radios to be paired. **Pair Selected** removes the trip
-  to Settings, but it cannot skip pairing itself.
-- Fixed RFCOMM channels replace SDP, so both sides must run this app (not another
-  Bluetooth terminal that looks up a service UUID).
-- One adapter cannot connect to itself, so test with two machines. For a single-PC
-  walkthrough use **Add Demo Peer** (no Bluetooth required).
-
-## 10. Download and license
-
-The ready-to-run package (`BluetoothChat-1.3-win.zip`) is attached to the
-[Releases](../../releases) page. Both PCs must run the same version.
-
-This project is released under the [MIT License](LICENSE).
+MIT — see the repository license.

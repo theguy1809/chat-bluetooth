@@ -22,6 +22,8 @@ namespace BluetoothChat
         private readonly Action<ChatMessage> _onMessage;
         private readonly Action<TransferProgress> _onProgress;
         private readonly Action<PeerSession> _onPeerUpdated;
+        private readonly Action<string, PeerSession, bool> _onTyping;
+        private readonly Action<PeerSession, string> _onGame;
         private readonly Action<string> _log;
 
         private readonly object _historyLock = new object();
@@ -31,7 +33,8 @@ namespace BluetoothChat
                              Func<IReadOnlyList<PeerSession>> peers,
                              FileTransferService files, DedupCache dedup,
                              Action<ChatMessage> onMessage, Action<TransferProgress> onProgress,
-                             Action<PeerSession> onPeerUpdated, Action<string> log)
+                             Action<PeerSession> onPeerUpdated, Action<string, PeerSession, bool> onTyping,
+                             Action<PeerSession, string> onGame, Action<string> log)
         {
             _myId = myId;
             _nickname = nickname;
@@ -41,6 +44,8 @@ namespace BluetoothChat
             _onMessage = onMessage;
             _onProgress = onProgress;
             _onPeerUpdated = onPeerUpdated;
+            _onTyping = onTyping;
+            _onGame = onGame;
             _log = log;
         }
 
@@ -91,8 +96,16 @@ namespace BluetoothChat
                     await HandleFileFrameAsync(source, frame, ct).ConfigureAwait(false);
                     break;
 
+                case Protocol.TypeTyping:
+                    HandleTypingFrame(source, frame);
+                    break;
+
+                case Protocol.TypeGame:
+                    HandleGameFrame(source, frame);
+                    break;
+
                 default:
-                    _log("Ignored unsupported frame: " + frame.PayloadType);
+                    _log(Loc.LogIgnoredFrame(frame.PayloadType));
                     break;
             }
         }
@@ -100,13 +113,47 @@ namespace BluetoothChat
         private void ApplyPeerInfo(PeerSession source, Frame frame)
         {
             if (!string.IsNullOrWhiteSpace(frame.SenderId)) source.SetAnnouncedId(frame.SenderId);
+            bool changed = false;
+            if (!string.IsNullOrWhiteSpace(frame.Capabilities) && source.SetCapabilities(frame.Capabilities))
+                changed = true;
 
             string nick = SanitizeNickname(frame.SenderNickname);
             if (source.SetNickname(nick))
             {
-                _log("Peer is now known as \"" + nick + "\" (" + source.AddressText + ").");
-                _onPeerUpdated(source);
+                _log(Loc.LogPeerRenamed(nick, source.AddressText));
+                changed = true;
             }
+            if (changed) _onPeerUpdated(source);
+        }
+
+        private void HandleGameFrame(PeerSession source, Frame frame)
+        {
+            if (string.IsNullOrWhiteSpace(frame.GameData) || frame.GameData.Length > 4096) return;
+            if (!IsPrivateToMe(frame)) return;
+            if (string.Equals(frame.SenderId, _myId(), StringComparison.OrdinalIgnoreCase)) return;
+            if (_onGame != null) _onGame(source, frame.GameData);
+        }
+
+        private void HandleTypingFrame(PeerSession source, Frame frame)
+        {
+            if (string.Equals(frame.SenderId, _myId(), StringComparison.OrdinalIgnoreCase)) return;
+
+            string channel;
+            if (IsPublic(frame))
+            {
+                channel = Protocol.TargetPublic;
+            }
+            else if (IsPrivateToMe(frame))
+            {
+                channel = source.PeerId;
+            }
+            else
+            {
+                return;
+            }
+
+            bool typing = frame.IsTyping ?? string.Equals(frame.Text, "1", StringComparison.Ordinal);
+            if (_onTyping != null) _onTyping(channel, source, typing);
         }
 
         private void HandleTextFrame(PeerSession source, Frame frame)
@@ -146,11 +193,11 @@ namespace BluetoothChat
         private async Task HandleFileFrameAsync(PeerSession source, Frame frame, CancellationToken ct)
         {
             if (string.IsNullOrEmpty(frame.MessageId))
-                throw new InvalidDataException("FILE frame without a messageId.");
+                throw new InvalidDataException(Loc.ErrFileNoMessageId);
             if (frame.FileSize <= 0)
-                throw new InvalidDataException("FILE frame with an invalid file size.");
+                throw new InvalidDataException(Loc.ErrFileInvalidSize);
             if (frame.FileSize > AppSettings.MaxFileBytes)
-                throw new InvalidDataException("Incoming file exceeds the " + (AppSettings.MaxFileBytes / (1024 * 1024)) + " MB limit.");
+                throw new InvalidDataException(Loc.ErrIncomingFileTooLarge((int)(AppSettings.MaxFileBytes / (1024 * 1024))));
 
             bool isPublic = IsPublic(frame);
             bool forMe = isPublic || IsPrivateToMe(frame);
@@ -182,7 +229,7 @@ namespace BluetoothChat
                 {
                     ChannelKey = channel,
                     Sender = "System",
-                    Text = "File transfer failed: " + ex.Message,
+                    Text = Loc.FileTransferFailedBubble(ex.Message),
                     Kind = ChatMessageKind.Error,
                     TimestampLocal = DateTime.Now
                 });
@@ -193,10 +240,15 @@ namespace BluetoothChat
             {
                 ChannelKey = channel,
                 Sender = DisplaySender(frame, source),
-                Text = "sent file \"" + FileNames.Sanitize(frame.FileName) + "\" (" + FileNames.FormatSize(frame.FileSize) +
-                       ") - saved to " + savedPath,
+                Text = Loc.IncomingFileText(FileNames.Sanitize(frame.FileName), FileNames.FormatSize(frame.FileSize), savedPath),
                 Kind = ChatMessageKind.File,
-                TimestampLocal = FrameTime(frame)
+                TimestampLocal = FrameTime(frame),
+                MessageId = frame.MessageId,
+                IsOutgoing = false,
+                FileName = Path.GetFileName(savedPath),
+                FilePath = savedPath,
+                FileSize = frame.FileSize,
+                FileState = FileDeliveryState.Received
             });
 
             if (isPublic && AppSettings.RelayPublicFiles)
@@ -298,7 +350,7 @@ namespace BluetoothChat
                 }
                 catch (Exception ex)
                 {
-                    _log("Could not send nickname to " + peer.Nickname + ": " + ex.Message);
+                    _log(Loc.LogNicknameFailed(peer.Nickname, ex.Message));
                 }
             }
         }
@@ -312,7 +364,7 @@ namespace BluetoothChat
             if (!isPublic)
             {
                 targetPeer = FindPeer(targetId);
-                if (targetPeer == null) throw new InvalidOperationException("That peer is no longer connected.");
+                if (targetPeer == null) throw new InvalidOperationException(Loc.PeerNoLongerConnected);
             }
 
             string wireTarget = isPublic
@@ -328,13 +380,15 @@ namespace BluetoothChat
                 Sender = _nickname(),
                 Text = frame.Text,
                 Kind = ChatMessageKind.Text,
-                TimestampLocal = DateTime.Now
+                TimestampLocal = DateTime.Now,
+                MessageId = frame.MessageId,
+                IsOutgoing = true
             });
 
             if (scope == Protocol.PublicScope)
             {
                 IReadOnlyList<PeerSession> peers = _peers();
-                if (peers.Count == 0) throw new InvalidOperationException("No peers are connected. The message is only visible locally.");
+                if (peers.Count == 0) throw new InvalidOperationException(Loc.NoPeersLocalOnly);
 
                 var errors = new List<string>();
                 foreach (PeerSession peer in peers)
@@ -346,12 +400,12 @@ namespace BluetoothChat
                     catch (Exception ex)
                     {
                         errors.Add(peer.Nickname + ": " + ex.Message);
-                        _log("Public send failed for " + peer.Nickname + ": " + ex.Message);
+                        _log(Loc.LogPublicSendFailed(peer.Nickname, ex.Message));
                     }
                 }
 
                 if (errors.Count == peers.Count)
-                    throw new IOException("Message could not be delivered: " + string.Join("; ", errors));
+                    throw new IOException(Loc.MessageNotDelivered(string.Join("; ", errors)));
             }
             else
             {
@@ -359,120 +413,235 @@ namespace BluetoothChat
             }
         }
 
-        public async Task SendFileAsync(string scope, string targetId, string filePath,
-                                        IProgress<TransferProgress> progress, CancellationToken ct)
+        /// <summary>
+        /// Best-effort typing signal. Only peers that advertised the "typing" capability
+        /// (1.4+) receive TYPING frames, so 1.3 peers never see an unknown frame type.
+        /// </summary>
+        public async Task SendTypingAsync(string scope, string targetId, bool isTyping, CancellationToken ct)
         {
-            var info = new FileInfo(filePath);
-            if (!info.Exists) throw new FileNotFoundException("The selected file no longer exists.", filePath);
-            if (info.Length > AppSettings.MaxFileBytes)
-                throw new InvalidOperationException("File exceeds the " + (AppSettings.MaxFileBytes / (1024 * 1024)) + " MB limit.");
-
-            string channel = scope == Protocol.PublicScope ? Protocol.TargetPublic : targetId;
-
-            bool isPublic = scope == Protocol.PublicScope;
-            PeerSession targetPeer = null;
-            if (!isPublic)
-            {
-                targetPeer = FindPeer(targetId);
-                if (targetPeer == null) throw new InvalidOperationException("That peer is no longer connected.");
-            }
-
-            string wireTarget = isPublic
-                ? Protocol.TargetPublic
-                : (targetPeer.AnnouncedId ?? targetPeer.PeerId);
-            Frame frame = Protocol.File(_myId(), _nickname(), scope, wireTarget, FileNames.Sanitize(info.Name), info.Length);
-            _dedup.TryAdd(frame.MessageId);
+            bool isPublic = string.Equals(scope, Protocol.PublicScope, StringComparison.OrdinalIgnoreCase);
 
             if (isPublic)
             {
-                IReadOnlyList<PeerSession> peers = _peers();
-                if (peers.Count == 0) throw new InvalidOperationException("No peers are connected.");
+                Frame frame = Protocol.Typing(_myId(), _nickname(), Protocol.PublicScope, Protocol.TargetPublic, isTyping);
+                foreach (PeerSession peer in _peers())
+                {
+                    if (!peer.Supports(Protocol.CapTyping) || peer.IsClosed) continue;
+                    try
+                    {
+                        await peer.SendFrameAsync(frame, ct).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Typing is ephemeral; a real failure is handled by the read loop.
+                    }
+                }
+                return;
+            }
 
-                long total = info.Length * peers.Count;
-                long offset = 0;
-                var errors = new List<string>();
+            PeerSession target = FindPeer(targetId);
+            if (target == null || target.IsClosed || !target.Supports(Protocol.CapTyping)) return;
 
+            Frame privateFrame = Protocol.Typing(_myId(), _nickname(), Protocol.PrivateScope,
+                target.AnnouncedId ?? target.PeerId, isTyping);
+            try
+            {
+                await target.SendFrameAsync(privateFrame, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best effort only.
+            }
+        }
+
+        public async Task SendGameAsync(string targetPeerId, string gameData, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(gameData) || gameData.Length > 4096)
+                throw new InvalidOperationException(Loc.GameInvalidPayload);
+            PeerSession target = FindPeer(targetPeerId);
+            if (target == null || target.IsClosed)
+                throw new InvalidOperationException(Loc.PeerNoLongerConnected);
+            if (!target.Supports(Protocol.CapGames))
+                throw new InvalidOperationException(Loc.GamePeerUnsupported);
+
+            Frame frame = Protocol.Game(_myId(), _nickname(), target.AnnouncedId ?? target.PeerId, gameData);
+            await target.SendFrameAsync(frame, ct).ConfigureAwait(false);
+        }
+
+        public async Task SendFileAsync(string scope, string targetId, string filePath,
+                                        IProgress<TransferProgress> progress, CancellationToken ct)
+        {
+            bool isPublic = string.Equals(scope, Protocol.PublicScope, StringComparison.OrdinalIgnoreCase);
+            string channel = isPublic ? Protocol.TargetPublic : targetId;
+            bool cardEmitted = false;
+            bool updateEmitted = false;
+            Frame frame = null;
+
+            try
+            {
+                var info = new FileInfo(filePath);
+                if (!info.Exists) throw new FileNotFoundException(Loc.SelectedFileMissing, filePath);
+                if (info.Length <= 0) throw new InvalidOperationException(Loc.EmptyFilesNotAllowed);
+                if (info.Length > AppSettings.MaxFileBytes)
+                    throw new InvalidOperationException(Loc.FileExceedsLimit((int)(AppSettings.MaxFileBytes / (1024 * 1024))));
+
+                PeerSession targetPeer = null;
+                IReadOnlyList<PeerSession> peers = null;
+                if (isPublic)
+                {
+                    peers = _peers();
+                    if (peers.Count == 0) throw new InvalidOperationException(Loc.NoPeers);
+                }
+                else
+                {
+                    targetPeer = FindPeer(targetId);
+                    if (targetPeer == null) throw new InvalidOperationException(Loc.PeerNoLongerConnected);
+                }
+
+                string wireTarget = isPublic
+                    ? Protocol.TargetPublic
+                    : (targetPeer.AnnouncedId ?? targetPeer.PeerId);
+                frame = Protocol.File(_myId(), _nickname(), scope, wireTarget, FileNames.Sanitize(info.Name), info.Length);
+                _dedup.TryAdd(frame.MessageId);
+
+                // One outgoing card is shown immediately; FileUpdate events below
+                // change its state to Sent/Failed without adding more bubbles.
+                cardEmitted = true;
                 _onMessage(new ChatMessage
                 {
                     ChannelKey = channel,
-                    Sender = "System",
-                    Text = "Sending \"" + frame.FileName + "\" (" + FileNames.FormatSize(info.Length) + ") to " + peers.Count + " peer(s)...",
+                    Sender = _nickname(),
+                    Text = Loc.SendingFileBubble(frame.FileName, FileNames.FormatSize(info.Length)),
                     Kind = ChatMessageKind.File,
-                    TimestampLocal = DateTime.Now
+                    TimestampLocal = DateTime.Now,
+                    MessageId = frame.MessageId,
+                    IsOutgoing = true,
+                    FileName = frame.FileName,
+                    FilePath = filePath,
+                    FileSize = info.Length,
+                    FileState = FileDeliveryState.Sending
                 });
 
-                foreach (PeerSession peer in peers)
+                if (isPublic)
                 {
-                    long peerOffset = offset;
+                    long total = info.Length * peers.Count;
+                    long offset = 0;
+                    var errors = new List<string>();
+
+                    foreach (PeerSession peer in peers)
+                    {
+                        long peerOffset = offset;
+                        var adapter = new DelegateProgress<TransferProgress>(p =>
+                        {
+                            p.ChannelKey = channel;
+                            p.PeerId = peer.PeerId;
+                            p.Incoming = false;
+                            p.BytesDone += peerOffset;
+                            p.BytesTotal = total;
+                            if (progress != null) progress.Report(p);
+                        });
+
+                        try
+                        {
+                            await _files.SendFileAsync(peer, filePath, frame, adapter, ct).ConfigureAwait(false);
+                        }
+                        catch (Exception ex)
+                        {
+                            errors.Add(peer.Nickname + ": " + ex.Message);
+                            _log(Loc.LogFileSendFailed(peer.Nickname, ex.Message));
+                        }
+
+                        offset += info.Length;
+                    }
+
+                    int delivered = peers.Count - errors.Count;
+                    bool allFailed = delivered == 0;
+                    string detail = allFailed
+                        ? string.Join("; ", errors)
+                        : errors.Count == 0
+                            ? Loc.DeliveredToPeerCount(peers.Count)
+                            : Loc.DeliveredToSome(delivered, peers.Count, string.Join("; ", errors));
+
+                    updateEmitted = true;
+                    _onMessage(new ChatMessage
+                    {
+                        ChannelKey = channel,
+                        Sender = _nickname(),
+                        Kind = ChatMessageKind.FileUpdate,
+                        TimestampLocal = DateTime.Now,
+                        MessageId = frame.MessageId,
+                        IsOutgoing = true,
+                        FileName = frame.FileName,
+                        FilePath = filePath,
+                        FileSize = info.Length,
+                        FileState = allFailed ? FileDeliveryState.Failed : FileDeliveryState.Sent,
+                        FileStateDetail = detail
+                    });
+
+                    if (allFailed) throw new IOException(Loc.FileNotDeliveredToAny);
+                }
+                else
+                {
                     var adapter = new DelegateProgress<TransferProgress>(p =>
                     {
                         p.ChannelKey = channel;
-                        p.PeerId = peer.PeerId;
+                        p.PeerId = targetPeer.PeerId;
                         p.Incoming = false;
-                        p.BytesDone += peerOffset;
-                        p.BytesTotal = total;
-                        p.Completed = false;
                         if (progress != null) progress.Report(p);
                     });
 
-                    try
-                    {
-                        await _files.SendFileAsync(peer, filePath, frame, adapter, ct).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        errors.Add(peer.Nickname + ": " + ex.Message);
-                        _log("File send to " + peer.Nickname + " failed: " + ex.Message);
-                    }
+                    await _files.SendFileAsync(targetPeer, filePath, frame, adapter, ct).ConfigureAwait(false);
 
-                    offset += info.Length;
+                    updateEmitted = true;
+                    _onMessage(new ChatMessage
+                    {
+                        ChannelKey = channel,
+                        Sender = _nickname(),
+                        Kind = ChatMessageKind.FileUpdate,
+                        TimestampLocal = DateTime.Now,
+                        MessageId = frame.MessageId,
+                        IsOutgoing = true,
+                        FileName = frame.FileName,
+                        FilePath = filePath,
+                        FileSize = info.Length,
+                        FileState = FileDeliveryState.Sent,
+                        FileStateDetail = Loc.DeliveredTo(targetPeer.Nickname)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                if (cardEmitted && !updateEmitted && frame != null)
+                {
+                    updateEmitted = true;
+                    _onMessage(new ChatMessage
+                    {
+                        ChannelKey = channel,
+                        Sender = _nickname(),
+                        Kind = ChatMessageKind.FileUpdate,
+                        TimestampLocal = DateTime.Now,
+                        MessageId = frame.MessageId,
+                        IsOutgoing = true,
+                        FileName = frame.FileName,
+                        FilePath = filePath,
+                        FileState = FileDeliveryState.Failed,
+                        FileStateDetail = ex.Message
+                    });
                 }
 
-                _onMessage(new ChatMessage
+                if (!cardEmitted)
                 {
-                    ChannelKey = channel,
-                    Sender = "System",
-                    Text = errors.Count == 0
-                        ? "File \"" + frame.FileName + "\" sent to all peers."
-                        : "File \"" + frame.FileName + "\" sent with errors: " + string.Join("; ", errors),
-                    Kind = errors.Count == 0 ? ChatMessageKind.File : ChatMessageKind.Error,
-                    TimestampLocal = DateTime.Now
-                });
+                    _onMessage(new ChatMessage
+                    {
+                        ChannelKey = channel,
+                        Sender = "System",
+                        Text = Loc.FileSendFailedBubble(ex.Message),
+                        Kind = ChatMessageKind.Error,
+                        TimestampLocal = DateTime.Now
+                    });
+                }
 
-                if (errors.Count == peers.Count)
-                    throw new IOException("File could not be delivered to any peer.");
-            }
-            else
-            {
-                PeerSession peer = targetPeer;
-
-                _onMessage(new ChatMessage
-                {
-                    ChannelKey = channel,
-                    Sender = "System",
-                    Text = "Sending \"" + frame.FileName + "\" (" + FileNames.FormatSize(info.Length) + ") to " + peer.Nickname + "...",
-                    Kind = ChatMessageKind.File,
-                    TimestampLocal = DateTime.Now
-                });
-
-                var adapter = new DelegateProgress<TransferProgress>(p =>
-                {
-                    p.ChannelKey = channel;
-                    p.PeerId = peer.PeerId;
-                    p.Incoming = false;
-                    if (progress != null) progress.Report(p);
-                });
-
-                await _files.SendFileAsync(peer, filePath, frame, adapter, ct).ConfigureAwait(false);
-
-                _onMessage(new ChatMessage
-                {
-                    ChannelKey = channel,
-                    Sender = "System",
-                    Text = "File \"" + frame.FileName + "\" sent to " + peer.Nickname + ".",
-                    Kind = ChatMessageKind.File,
-                    TimestampLocal = DateTime.Now
-                });
+                throw;
             }
         }
 
@@ -495,7 +664,7 @@ namespace BluetoothChat
             }
             catch (Exception ex)
             {
-                _log("Relay to " + peer.Nickname + " failed: " + ex.Message);
+                _log(Loc.LogRelayFailed(peer.Nickname, ex.Message));
             }
         }
 
@@ -516,7 +685,7 @@ namespace BluetoothChat
             }
             catch (Exception ex)
             {
-                _log("Relayed file to " + peer.Nickname + " failed: " + ex.Message);
+                _log(Loc.LogRelayedFileFailed(peer.Nickname, ex.Message));
             }
         }
 

@@ -92,7 +92,7 @@ namespace BluetoothChat
                         return true;
                     }
 
-                    error = "the adapter did not report a local address";
+                    error = Loc.AdapterNoLocalAddress;
                 }
             }
             catch (Exception ex)
@@ -145,11 +145,8 @@ namespace BluetoothChat
                 }
             }
 
-            throw new IOException(
-                "No chat host answered on " + address + ". Tried RFCOMM channels " +
-                string.Join(", ", ChannelCandidates) + ". " +
-                "Make sure the other PC pressed Listen and the two PCs are paired. (" +
-                string.Join(" | ", failures) + ")");
+            throw new IOException(Loc.NoChatHostAnswered(
+                address.ToString(), string.Join(", ", ChannelCandidates), string.Join(" | ", failures)));
         }
 
         private static async Task ConnectOneAsync(Socket socket, BluetoothAddress address, int channel, int timeoutMs)
@@ -161,7 +158,7 @@ namespace BluetoothChat
             if (finished != connectTask)
             {
                 try { socket.Close(); } catch { }
-                throw new TimeoutException("no answer within " + timeoutMs + " ms");
+                throw new TimeoutException(Loc.NoAnswerWithin(timeoutMs));
             }
 
             await connectTask.ConfigureAwait(false); // observe exceptions

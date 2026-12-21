@@ -42,5 +42,24 @@ namespace BluetoothChat
 
         [JsonProperty("fileSize")]
         public long FileSize { get; set; }
+
+        // ---- 1.4 optional fields. 1.3 ignores unknown JSON members and unknown
+        // payload types, so every addition here is backward compatible. ----
+
+        /// <summary>App version advertised in HELLO/NICK (e.g. "1.4").</summary>
+        [JsonProperty("appVersion")]
+        public string AppVersion { get; set; }
+
+        /// <summary>Comma-separated optional capabilities, e.g. "typing".</summary>
+        [JsonProperty("capabilities")]
+        public string Capabilities { get; set; }
+
+        /// <summary>TYPING frames: true when the sender started typing, false when stopped.</summary>
+        [JsonProperty("isTyping")]
+        public bool? IsTyping { get; set; }
+
+        /// <summary>GAME frames (1.5): JSON game message for Chess / Caro / Tag.</summary>
+        [JsonProperty("gameData")]
+        public string GameData { get; set; }
     }
 }

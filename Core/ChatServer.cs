@@ -51,6 +51,8 @@ namespace BluetoothChat
                 OnMessage,
                 OnProgress,
                 OnPeerUpdated,
+                OnTyping,
+                OnGame,
                 OnStatus);
 
             Task.Run(() => MaintenanceLoopAsync(_maintenanceCts.Token));
@@ -63,6 +65,11 @@ namespace BluetoothChat
         public event Action<string, string> PeerDisconnected;   // peerId, reason
         public event Action<ChatMessage> MessageReceived;
         public event Action<TransferProgress> TransferProgressReceived;
+        public event Action<string, PeerSession, bool> TypingReceived;   // channel key, peer, isTyping
+        /// <summary>Incoming GAME frame (Chess / Caro / Tag), private to this peer.</summary>
+        public event Action<PeerSession, string> GameDataReceived;
+        /// <summary>Raised for every closed peer (including replaced/duplicate sessions).</summary>
+        public event Action<PeerSession, string> PeerDropped;
         public event Action<string> Status;
 
         // ---------------------------------------------------------------- state
@@ -127,22 +134,22 @@ namespace BluetoothChat
         {
             if (HasDemoPeer) return;
             if (_peers.Count >= AppSettings.MaxPeers)
-                throw new InvalidOperationException("Peer limit (" + AppSettings.MaxPeers + ") reached.");
+                throw new InvalidOperationException(Loc.PeerLimitReached(AppSettings.MaxPeers));
 
             LoopbackStream appSide;
             LoopbackStream botSide;
             LoopbackStream.CreatePair(out appSide, out botSide);
 
-            var peer = new PeerSession(DemoPeerId, null, "Demo Peer", null, appSide, inbound: true);
+            var peer = new PeerSession(DemoPeerId, null, Loc.DemoPeerName, null, appSide, inbound: true);
             peer.Touch();
             _peers[peer.PeerId] = peer;
 
-            OnStatus("Demo peer added. It runs inside this window; no Bluetooth hardware is used.");
+            OnStatus(Loc.DemoPeerAddedStatus);
             Raise(PeerConnected, peer);
 
             Task.Run(() => ReadLoopAsync(peer));
             Task.Run(() => HandshakeAsync(peer));
-            Task.Run(() => DemoPeer.RunBotAsync(botSide, DemoPeerId, "Demo Peer", MyId, () => peer.IsClosed));
+            Task.Run(() => DemoPeer.RunBotAsync(botSide, DemoPeerId, Loc.DemoPeerName, MyId, () => peer.IsClosed));
         }
 
         public IReadOnlyList<PeerSession> Peers { get { return SnapshotPeers(); } }
@@ -173,10 +180,8 @@ namespace BluetoothChat
             Socket listener = BtTransport.TryStartListener(out channel, out error);
             if (listener == null)
             {
-                throw new IOException(
-                    "Could not open an RFCOMM listener on channels " +
-                    string.Join(", ", BtTransport.ChannelCandidates) +
-                    ". Make sure Bluetooth is turned on. Last error: " + error);
+                throw new IOException(Loc.ListenerOpenFailed(
+                    string.Join(", ", BtTransport.ChannelCandidates), error));
             }
 
             _listener = listener;
@@ -184,7 +189,7 @@ namespace BluetoothChat
             _listenCts = new CancellationTokenSource();
 
             Task.Run(() => AcceptLoopAsync(_listenCts.Token));
-            OnStatus("Listening on RFCOMM channel " + channel + ". Ask the other PC to connect now.");
+            OnStatus(Loc.ListeningStatus(channel));
         }
 
         public void StopListening()
@@ -198,7 +203,7 @@ namespace BluetoothChat
                 try { listener.Close(); } catch { }
             }
 
-            OnStatus("Stopped listening.");
+            OnStatus(Loc.StoppedListening);
         }
 
         private async Task AcceptLoopAsync(CancellationToken ct)
@@ -217,7 +222,7 @@ namespace BluetoothChat
                 catch (Exception ex)
                 {
                     if (ct.IsCancellationRequested) break;
-                    OnStatus("Accept failed: " + ex.Message);
+                    OnStatus(Loc.AcceptFailed(ex.Message));
                     try { await Task.Delay(1000, ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) { break; }
                     continue;
@@ -228,7 +233,7 @@ namespace BluetoothChat
                 if (_peers.Count >= AppSettings.MaxPeers)
                 {
                     try { client.Close(); } catch { }
-                    OnStatus("Rejected incoming connection: peer limit (" + AppSettings.MaxPeers + ") reached.");
+                    OnStatus(Loc.RejectedPeerLimit(AppSettings.MaxPeers));
                     continue;
                 }
 
@@ -239,7 +244,7 @@ namespace BluetoothChat
                 catch (Exception ex)
                 {
                     try { client.Close(); } catch { }
-                    OnStatus("Incoming connection failed: " + ex.Message);
+                    OnStatus(Loc.IncomingFailed(ex.Message));
                 }
             }
         }
@@ -255,26 +260,23 @@ namespace BluetoothChat
         {
             if (address == null) throw new ArgumentNullException(nameof(address));
             if (!BtTransport.IsAdapterAvailable())
-                throw new InvalidOperationException(
-                    "No Bluetooth adapter is available. Turn Bluetooth on (or plug in an adapter), then try again.");
+                throw new InvalidOperationException(Loc.NoAdapter);
 
             if (timeoutMs < 3000) timeoutMs = 3000;
 
             if (_peers.Count >= AppSettings.MaxPeers)
-                throw new InvalidOperationException("Peer limit (" + AppSettings.MaxPeers + ") reached.");
+                throw new InvalidOperationException(Loc.PeerLimitReached(AppSettings.MaxPeers));
 
             string peerId = BluetoothAddressUtil.Normalize(address);
             if (_peers.ContainsKey(peerId))
             {
-                OnStatus("Already connected to " + BluetoothAddressUtil.Format(address) + ".");
+                OnStatus(Loc.AlreadyConnectedTo(BluetoothAddressUtil.Format(address)));
                 return;
             }
 
             if (string.Equals(peerId, MyId, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException(
-                    "That is this PC's own Bluetooth adapter. A radio cannot connect to itself - " +
-                    "use two devices, or \"Add Demo Peer\" for a single-PC test.");
+                throw new InvalidOperationException(Loc.OwnAdapterMessage);
             }
 
             Socket socket = await BtTransport.ConnectAsync(address, timeoutMs).ConfigureAwait(false);
@@ -294,7 +296,7 @@ namespace BluetoothChat
             PeerSession peer;
             if (_peers.TryGetValue(peerId, out peer))
             {
-                ClosePeer(peer, string.IsNullOrWhiteSpace(reason) ? "Disconnected." : reason);
+                ClosePeer(peer, string.IsNullOrWhiteSpace(reason) ? Loc.DisconnectedDefault : reason);
             }
         }
 
@@ -325,14 +327,16 @@ namespace BluetoothChat
             peer.Touch();
 
             PeerSession existing;
-            if (_peers.TryGetValue(peerId, out existing))
+            bool replaced = _peers.TryGetValue(peerId, out existing);
+
+            // Install the new session first so PeerDropped for the replaced session sees a live peer.
+            _peers[peerId] = peer;
+            if (replaced)
             {
-                ClosePeer(existing, "Replaced by a newer connection from the same device.");
+                ClosePeer(existing, Loc.ReplacedByNewer);
             }
 
-            _peers[peerId] = peer;
-
-            OnStatus("Peer connected: " + peer.Nickname + " (" + peer.AddressText + ").");
+            OnStatus(Loc.PeerConnectedStatus(peer.Nickname, peer.AddressText));
             Raise(PeerConnected, peer);
 
             Task.Run(() => ReadLoopAsync(peer));
@@ -349,14 +353,14 @@ namespace BluetoothChat
             }
             catch (Exception ex)
             {
-                ClosePeer(peer, "Handshake failed: " + ex.Message);
+                ClosePeer(peer, Loc.HandshakeFailed(ex.Message));
             }
         }
 
         private async Task ReadLoopAsync(PeerSession peer)
         {
             CancellationToken ct = peer.Cts.Token;
-            string reason = "Connection closed.";
+            string reason = Loc.ReasonConnectionClosed;
 
             try
             {
@@ -367,7 +371,7 @@ namespace BluetoothChat
 
                     if (header == null)
                     {
-                        reason = "Remote peer closed the connection.";
+                        reason = Loc.ReasonRemoteClosed;
                         break;
                     }
 
@@ -382,7 +386,7 @@ namespace BluetoothChat
                     }
                     catch (Exception ex)
                     {
-                        reason = "Malformed frame: " + ex.Message;
+                        reason = Loc.ReasonMalformed(ex.Message);
                         break;
                     }
 
@@ -391,15 +395,15 @@ namespace BluetoothChat
             }
             catch (OperationCanceledException)
             {
-                reason = "Connection cancelled.";
+                reason = Loc.ReasonCancelled;
             }
             catch (ObjectDisposedException)
             {
-                reason = "Connection closed.";
+                reason = Loc.ReasonConnectionClosed;
             }
             catch (Exception ex)
             {
-                reason = "Connection lost: " + ex.Message;
+                reason = Loc.ReasonLost(ex.Message);
             }
             finally
             {
@@ -421,7 +425,8 @@ namespace BluetoothChat
             ((ICollection<KeyValuePair<string, PeerSession>>)_peers)
                 .Remove(new KeyValuePair<string, PeerSession>(peer.PeerId, peer));
 
-            OnStatus("Peer disconnected: " + peer.Nickname + " (" + peer.AddressText + ") - " + reason);
+            OnStatus(Loc.PeerDisconnectedStatus(peer.Nickname, peer.AddressText, reason));
+            try { PeerDropped?.Invoke(peer, reason); } catch { }
             try { PeerDisconnected?.Invoke(peer.PeerId, reason); } catch { }
         }
 
@@ -447,7 +452,7 @@ namespace BluetoothChat
 
                     if (now - peer.LastSeenUtc > TimeSpan.FromSeconds(AppSettings.PeerTimeoutSeconds))
                     {
-                        ClosePeer(peer, "Heartbeat timeout (no traffic for " + AppSettings.PeerTimeoutSeconds + "s).");
+                        ClosePeer(peer, Loc.HeartbeatTimeout(AppSettings.PeerTimeoutSeconds));
                         continue;
                     }
 
@@ -468,7 +473,7 @@ namespace BluetoothChat
             }
             catch (Exception ex)
             {
-                ClosePeer(peer, "Heartbeat send failed: " + ex.Message);
+                ClosePeer(peer, Loc.HeartbeatSendFailed(ex.Message));
             }
         }
 
@@ -482,6 +487,18 @@ namespace BluetoothChat
         public Task SendFileAsync(string scope, string targetId, string filePath, IProgress<TransferProgress> progress)
         {
             return _router.SendFileAsync(scope, targetId, filePath, progress, CancellationToken.None);
+        }
+
+        /// <summary>Best-effort typing signal; silently ignored by peers without the capability.</summary>
+        public Task SendTypingAsync(string scope, string targetId, bool isTyping)
+        {
+            return _router.SendTypingAsync(scope, targetId, isTyping, CancellationToken.None);
+        }
+
+        /// <summary>Sends one private game message to a peer that advertised the "games" capability.</summary>
+        public Task SendGameAsync(string peerId, string gameData)
+        {
+            return _router.SendGameAsync(peerId, gameData, CancellationToken.None);
         }
 
         // ---------------------------------------------------------------- infrastructure
@@ -506,6 +523,16 @@ namespace BluetoothChat
             try { PeerUpdated?.Invoke(peer); } catch { }
         }
 
+        private void OnTyping(string channelKey, PeerSession peer, bool isTyping)
+        {
+            try { TypingReceived?.Invoke(channelKey, peer, isTyping); } catch { }
+        }
+
+        private void OnGame(PeerSession peer, string gameData)
+        {
+            try { GameDataReceived?.Invoke(peer, gameData); } catch { }
+        }
+
         private void OnStatus(string text)
         {
             try { Status?.Invoke(text); } catch { }
@@ -526,7 +553,7 @@ namespace BluetoothChat
 
             foreach (PeerSession peer in SnapshotPeers())
             {
-                ClosePeer(peer, "Application is shutting down.");
+                ClosePeer(peer, Loc.ReasonShuttingDown);
             }
         }
 

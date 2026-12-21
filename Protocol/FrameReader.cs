@@ -21,13 +21,13 @@ namespace BluetoothChat
 
             while (true)
             {
-                if (length >= limit) throw new InvalidDataException("Frame header exceeds the maximum allowed length.");
+                if (length >= limit) throw new InvalidDataException(Loc.ErrHeaderTooLong);
 
                 int read = await stream.ReadAsync(buffer, length, 1, ct).ConfigureAwait(false);
                 if (read == 0)
                 {
                     if (length == 0) return null;
-                    throw new EndOfStreamException("Connection closed in the middle of a frame header.");
+                    throw new EndOfStreamException(Loc.ErrClosedMidHeader);
                 }
 
                 if (buffer[length] == (byte)'\n')
@@ -47,7 +47,7 @@ namespace BluetoothChat
             while (count > 0)
             {
                 int read = await stream.ReadAsync(buffer, offset, count, ct).ConfigureAwait(false);
-                if (read <= 0) throw new EndOfStreamException("Connection closed during file transfer.");
+                if (read <= 0) throw new EndOfStreamException(Loc.ErrClosedDuringFile);
                 offset += read;
                 count -= read;
             }
@@ -61,7 +61,7 @@ namespace BluetoothChat
             {
                 int want = (int)Math.Min(buffer.Length, count);
                 int read = await stream.ReadAsync(buffer, 0, want, ct).ConfigureAwait(false);
-                if (read <= 0) throw new EndOfStreamException("Connection closed while discarding a payload.");
+                if (read <= 0) throw new EndOfStreamException(Loc.ErrClosedDiscarding);
                 count -= read;
             }
         }

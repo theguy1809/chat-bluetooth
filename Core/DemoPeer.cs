@@ -1,7 +1,7 @@
 using System;
-using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 
 namespace BluetoothChat
@@ -12,7 +12,13 @@ namespace BluetoothChat
     /// </summary>
     internal sealed class LoopbackStream : Stream
     {
-        private readonly BlockingCollection<byte[]> _inbox = new BlockingCollection<byte[]>();
+        private readonly Channel<byte[]> _inbox = Channel.CreateUnbounded<byte[]>(
+            new UnboundedChannelOptions
+            {
+                SingleReader = true,
+                SingleWriter = false
+            });
+
         private readonly object _sync = new object();
         private LoopbackStream _peer;
         private byte[] _current;
@@ -29,13 +35,76 @@ namespace BluetoothChat
 
         public override int Read(byte[] buffer, int offset, int count)
         {
+            if (buffer == null) throw new ArgumentNullException(nameof(buffer));
             if (count <= 0) return 0;
 
-            while (true)
-            {
-                if (_disposed) return 0;
+            int read;
+            if (TryReadBuffered(buffer, offset, count, out read)) return read;
 
-                lock (_sync)
+            while (!_disposed)
+            {
+                if (!_inbox.Reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult()) return 0;
+                if (TryReadBuffered(buffer, offset, count, out read)) return read;
+            }
+            return 0;
+        }
+
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
+        {
+            if (buffer == null) throw new ArgumentNullException(nameof(buffer));
+            if (count <= 0) return 0;
+
+            // Fast path: bytes already buffered never touch the thread pool.
+            int read;
+            if (TryReadBuffered(buffer, offset, count, out read)) return read;
+
+            while (await _inbox.Reader.WaitToReadAsync(ct).ConfigureAwait(false))
+            {
+                if (TryReadBuffered(buffer, offset, count, out read)) return read;
+            }
+            return 0;
+        }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            if (buffer.Length <= 0) return new ValueTask<int>(0);
+
+            byte[] rented = null;
+            try
+            {
+                // Array overload keeps the hot path allocation-free once data is queued.
+                if (buffer.Length <= 1024)
+                {
+                    rented = new byte[buffer.Length];
+                    var task = ReadAsync(rented, 0, rented.Length, ct);
+                    if (task.IsCompleted)
+                    {
+                        int n = task.GetAwaiter().GetResult();
+                        if (n > 0) rented.AsSpan(0, n).CopyTo(buffer.Span);
+                        return new ValueTask<int>(n);
+                    }
+                    return FinishMemoryReadAsync(task, rented, buffer);
+                }
+            }
+            catch
+            {
+                // fall through to the default implementation
+            }
+            return base.ReadAsync(buffer, ct);
+        }
+
+        private static async ValueTask<int> FinishMemoryReadAsync(Task<int> task, byte[] temp, Memory<byte> destination)
+        {
+            int n = await task.ConfigureAwait(false);
+            if (n > 0) temp.AsSpan(0, n).CopyTo(destination.Span);
+            return n;
+        }
+
+        private bool TryReadBuffered(byte[] buffer, int offset, int count, out int read)
+        {
+            lock (_sync)
+            {
+                while (true)
                 {
                     if (_current != null && _currentOffset < _current.Length)
                     {
@@ -47,42 +116,33 @@ namespace BluetoothChat
                             _current = null;
                             _currentOffset = 0;
                         }
-                        return n;
+                        read = n;
+                        return true;
                     }
-                }
 
-                byte[] chunk;
-                try
-                {
-                    chunk = _inbox.Take();
-                }
-                catch (InvalidOperationException)
-                {
-                    return 0; // completed and empty => EOF
-                }
+                    byte[] chunk;
+                    if (!_inbox.Reader.TryRead(out chunk))
+                    {
+                        read = 0;
+                        return false;
+                    }
 
-                lock (_sync)
-                {
                     _current = chunk;
                     _currentOffset = 0;
                 }
             }
         }
 
-        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
-        {
-            // The blocking Take is released by disposing either end of the pair.
-            return Task.Run(() => Read(buffer, offset, count), ct);
-        }
-
         public override void Write(byte[] buffer, int offset, int count)
         {
             if (_disposed) throw new ObjectDisposedException(nameof(LoopbackStream));
-            if (_peer == null) throw new InvalidOperationException("Loopback stream is not paired.");
+            LoopbackStream peer = _peer;
+            if (peer == null) throw new InvalidOperationException(Loc.ErrLoopbackUnpaired);
+            if (count <= 0) return;
 
             var copy = new byte[count];
             Buffer.BlockCopy(buffer, offset, copy, 0, count);
-            _peer.Enqueue(copy);
+            peer.Enqueue(copy);
         }
 
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken ct)
@@ -92,17 +152,17 @@ namespace BluetoothChat
             return Task.CompletedTask;
         }
 
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            Write(buffer.ToArray(), 0, buffer.Length);
+            return default(ValueTask);
+        }
+
         private void Enqueue(byte[] data)
         {
-            if (_disposed) throw new ObjectDisposedException(nameof(LoopbackStream));
-            try
-            {
-                _inbox.Add(data);
-            }
-            catch (InvalidOperationException)
-            {
+            if (_disposed || !_inbox.Writer.TryWrite(data))
                 throw new ObjectDisposedException(nameof(LoopbackStream));
-            }
         }
 
         protected override void Dispose(bool disposing)
@@ -110,7 +170,7 @@ namespace BluetoothChat
             if (disposing && !_disposed)
             {
                 _disposed = true;
-                try { _inbox.CompleteAdding(); } catch { }
+                _inbox.Writer.TryComplete();
 
                 LoopbackStream peer = _peer;
                 if (peer != null) peer.CloseFromPeer();
@@ -123,7 +183,7 @@ namespace BluetoothChat
         {
             if (_disposed) return;
             _disposed = true;
-            try { _inbox.CompleteAdding(); } catch { }
+            _inbox.Writer.TryComplete();
         }
 
         public override void Flush() { }
@@ -170,6 +230,8 @@ namespace BluetoothChat
                 }
             };
 
+            var gameBot = new DemoGameBot(botId, botNickname, appId, send);
+
             try
             {
                 await send(Protocol.Hello(botId, botNickname)).ConfigureAwait(false);
@@ -203,15 +265,17 @@ namespace BluetoothChat
                         case Protocol.TypeText:
                             if (string.Equals(frame.Scope, Protocol.PublicScope, StringComparison.OrdinalIgnoreCase))
                             {
-                                await Task.Delay(350).ConfigureAwait(false);
+                                await TypingPulseAsync(send, botId, botNickname, Protocol.PublicScope, Protocol.TargetPublic)
+                                    .ConfigureAwait(false);
                                 await send(Protocol.Text(botId, botNickname, Protocol.PublicScope,
-                                    Protocol.TargetPublic, "Demo echo: " + frame.Text)).ConfigureAwait(false);
+                                    Protocol.TargetPublic, Loc.DemoEcho(frame.Text))).ConfigureAwait(false);
                             }
                             else if (string.Equals(frame.TargetId, botId, StringComparison.OrdinalIgnoreCase))
                             {
-                                await Task.Delay(300).ConfigureAwait(false);
+                                await TypingPulseAsync(send, botId, botNickname, Protocol.PrivateScope, appId)
+                                    .ConfigureAwait(false);
                                 await send(Protocol.Text(botId, botNickname, Protocol.PrivateScope,
-                                    appId, "Demo reply: " + frame.Text)).ConfigureAwait(false);
+                                    appId, Loc.DemoReply(frame.Text))).ConfigureAwait(false);
                             }
                             break;
 
@@ -220,13 +284,20 @@ namespace BluetoothChat
                                 .ConfigureAwait(false);
 
                             bool isPublic = string.Equals(frame.Scope, Protocol.PublicScope, StringComparison.OrdinalIgnoreCase);
+                            await TypingPulseAsync(send, botId, botNickname,
+                                isPublic ? Protocol.PublicScope : Protocol.PrivateScope,
+                                isPublic ? Protocol.TargetPublic : appId,
+                                delayMs: 500).ConfigureAwait(false);
                             await send(Protocol.Text(
                                 botId, botNickname,
                                 isPublic ? Protocol.PublicScope : Protocol.PrivateScope,
                                 isPublic ? Protocol.TargetPublic : appId,
-                                "Demo peer received file \"" + FileNames.Sanitize(frame.FileName) + "\" (" +
-                                FileNames.FormatSize(frame.FileSize) + ")."))
+                                Loc.DemoFileAck(FileNames.Sanitize(frame.FileName), FileNames.FormatSize(frame.FileSize))))
                                 .ConfigureAwait(false);
+                            break;
+
+                        case Protocol.TypeGame:
+                            await gameBot.HandleAsync(frame, GameMessage.TryParse(frame.GameData)).ConfigureAwait(false);
                             break;
                     }
                 }
@@ -238,6 +309,23 @@ namespace BluetoothChat
             finally
             {
                 try { writeLock.Dispose(); } catch { }
+            }
+        }
+
+        /// <summary>Shows a brief "typing…" pulse before the demo peer's scripted reply.</summary>
+        private static async Task TypingPulseAsync(Func<Frame, Task> send, string botId, string botNickname,
+                                                   string scope, string targetId, int delayMs = 900)
+        {
+            try
+            {
+                await send(Protocol.Typing(botId, botNickname, scope, targetId, true)).ConfigureAwait(false);
+                await Task.Delay(delayMs).ConfigureAwait(false);
+                await send(Protocol.Typing(botId, botNickname, scope, targetId, false)).ConfigureAwait(false);
+                await Task.Delay(120).ConfigureAwait(false);
+            }
+            catch
+            {
+                // The app closed the pipe; the main loop will exit.
             }
         }
     }

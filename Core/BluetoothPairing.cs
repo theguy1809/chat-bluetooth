@@ -6,6 +6,13 @@ using InTheHand.Net;
 
 namespace BluetoothChat
 {
+    /// <summary>Result of the Windows pairing prompt: localizable message plus a language-neutral success flag.</summary>
+    internal sealed class PairingOutcome
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+    }
+
     /// <summary>
     /// Starts the Windows Bluetooth pairing flow from inside the app, using the same
     /// system API the Settings app uses. Pairing is still required by the Windows radio
@@ -54,7 +61,7 @@ namespace BluetoothChat
         /// Shows the Windows pairing prompt for the given address. Must run off the UI
         /// thread because the call blocks while the user confirms on both machines.
         /// </summary>
-        public static Task<string> PairAsync(IntPtr owner, BluetoothAddress address, string nickname)
+        public static Task<PairingOutcome> PairAsync(IntPtr owner, BluetoothAddress address, string nickname)
         {
             return Task.Run(() =>
             {
@@ -70,19 +77,31 @@ namespace BluetoothChat
 
                 if (result == ErrorSuccess)
                 {
-                    return "Paired with " + BluetoothAddressUtil.Format(address) +
-                           ". Windows may also show a confirmation code on the other PC.";
+                    return new PairingOutcome
+                    {
+                        Success = true,
+                        Message = Loc.PairingSuccess(BluetoothAddressUtil.Format(address))
+                    };
                 }
 
                 if (result == ErrorCancelled)
-                    return "Pairing was cancelled.";
+                {
+                    return new PairingOutcome
+                    {
+                        Success = false,
+                        Message = Loc.PairingCancelled
+                    };
+                }
 
                 string detail;
                 try { detail = new Win32Exception((int)result).Message; }
-                catch { detail = "error " + result; }
+                catch { detail = Loc.ErrorDetail(result.ToString()); }
 
-                return "Pairing failed (" + detail + "). Make sure the other PC has Bluetooth on, " +
-                       "is nearby and is discoverable, then try again.";
+                return new PairingOutcome
+                {
+                    Success = false,
+                    Message = Loc.PairingFailedDetail(detail)
+                };
             });
         }
     }

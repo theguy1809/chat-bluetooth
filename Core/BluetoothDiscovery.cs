@@ -35,9 +35,7 @@ namespace BluetoothChat
                 using (RegistryKey devices = Registry.LocalMachine.OpenSubKey(DevicesKey, false))
                 {
                     if (devices == null)
-                        throw new InvalidOperationException(
-                            "Windows does not expose the Bluetooth device list on this machine. " +
-                            "Turn Bluetooth on, pair the other PC in Settings, then try again.");
+                        throw new InvalidOperationException(Loc.DeviceListUnavailable);
 
                     foreach (string keyName in devices.GetSubKeyNames())
                     {

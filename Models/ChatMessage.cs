@@ -8,7 +8,19 @@ namespace BluetoothChat
         System,
         File,
         Error,
-        History
+        History,
+        /// <summary>Updates the delivery state of an existing FILE message (same MessageId).</summary>
+        FileUpdate
+    }
+
+    /// <summary>Delivery state of a file bubble.</summary>
+    public enum FileDeliveryState
+    {
+        None,
+        Sending,
+        Sent,
+        Failed,
+        Received
     }
 
     /// <summary>A single line destined for one channel view.</summary>
@@ -20,6 +32,21 @@ namespace BluetoothChat
         public string Text { get; set; }
         public ChatMessageKind Kind { get; set; }
         public DateTime TimestampLocal { get; set; }
+
+        /// <summary>Wire message id (used to pair FILE cards with their FileUpdate events).</summary>
+        public string MessageId { get; set; }
+
+        /// <summary>True for messages this PC sent (rendered on the right as "You").</summary>
+        public bool IsOutgoing { get; set; }
+
+        // FILE bubbles only.
+        public string FileName { get; set; }
+        public string FilePath { get; set; }
+        public long FileSize { get; set; }
+        public FileDeliveryState FileState { get; set; }
+
+        /// <summary>Short human-readable delivery detail, e.g. "Delivered to Alice" or an error.</summary>
+        public string FileStateDetail { get; set; }
     }
 
     /// <summary>Progress of an outgoing or incoming file transfer.</summary>
