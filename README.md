@@ -1,23 +1,44 @@
-# Bluetooth Chat 1.5
+# Bluetooth Chat 1.6
 
 A Windows desktop chat, file-transfer and mini-game app that runs entirely over **classic
-Bluetooth RFCOMM** — no Wi-Fi, router or internet connection is needed. Two PCs (or one PC
-with the built-in **Demo Peer**) can chat in a public room, open private 1-on-1 chats, send
-files up to 10 MB, and play **Chess**, **Caro** (Gomoku) and **Tag** (Chase) against each other.
+Bluetooth RFCOMM** — no Wi-Fi, router or internet connection is needed for chatting, files or
+games. Two PCs (or one PC with the built-in **Demo Peer**) can chat in a public room, open
+private 1-on-1 chats, send files up to 10 MB, and play **Chess**, **Caro** (Gomoku) and
+**Tag** (Chase) against each other.
 
 Built with C# / WinForms on **.NET 8**. Ships as a single, self-contained `BluetoothChat.exe`
-for Windows 10/11 x64, so no runtime or installer is required.
+for Windows 10/11 x64, so no runtime or installer is required. New in 1.6: the app updates
+itself from GitHub Releases when online.
 
 ## Download and run
 
-1. Download `BluetoothChat-1.5-win-x64.exe` from
+1. Download `BluetoothChat-1.6-win-x64.exe` from
    [Releases](https://github.com/theguy1809/chat-bluetooth/releases/latest).
 2. Double-click it. The first launch may ask for the usual Windows SmartScreen confirmation
    because the exe is not code-signed.
 3. Pair the two PCs once through Windows Bluetooth settings (or use **Scan Devices** →
    **Pair Selected** inside the app), then start the app on both machines.
 
-No admin rights, no .NET installation and no network access are required.
+No admin rights, no .NET installation and no network access are required for Bluetooth chat.
+
+## Auto-update (new in 1.6)
+
+- About two seconds after launch the app quietly asks GitHub for the latest release. When
+  Bluetooth chat is needed offline, the failed check is ignored silently.
+- If a newer version exists, the single-file exe is downloaded in the background to
+  `%LocalAppData%\BluetoothChat\updates`. The download is verified against the release's
+  SHA-256 digest before it is ever used.
+- The version label at the bottom-right of the top bar changes to **Update vX.Y**. Click it,
+  confirm the restart, and the app swaps its own exe with the verified download and reopens
+  as the new version. Declining keeps the download ready for the next click.
+- Clicking the version label at any time checks for updates immediately and reports the
+  result in the status bar. A running app re-checks every 6 hours.
+- If the install folder is read-only (for example `Program Files`), the updated copy is
+  launched from `%LocalAppData%\BluetoothChat\updates` instead.
+- Disable the automatic check with `--no-update` or the environment variable
+  `BLUETOOTHCHAT_NO_UPDATE=1`. The update check needs internet access to GitHub; chat, file
+  transfer and games never do. `BLUETOOTHCHAT_UPDATE_URL` can point the updater at a mirror
+  serving the same GitHub release JSON format.
 
 ## Features
 
@@ -33,6 +54,8 @@ No admin rights, no .NET installation and no network access are required.
   on a single PC.
 - **Games over Bluetooth** — play right inside the app over the same paired RFCOMM link,
   with no Wi-Fi or internet involved.
+- **Auto-update** — checks GitHub Releases on startup, downloads and verifies the new exe
+  in the background, and installs it after one confirmed restart.
 
 ## Games (new in 1.5)
 
@@ -99,7 +122,10 @@ dotnet publish -c Release -r win-x64 --self-contained true `
 ```
 
 The result is `bin\Release\net8.0-windows\win-x64\publish\BluetoothChat.exe`, which can be
-renamed to `BluetoothChat-1.5-win-x64.exe` and copied to any Windows 10/11 x64 PC.
+renamed to `BluetoothChat-1.6-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
+to a GitHub release with a matching version tag (for example `v1.6`): the auto-updater compares
+that tag with the app version, downloads the `*-win-x64.exe` asset and verifies its SHA-256
+digest (the GitHub asset `digest`, or a `SHA256: <hex>` line in the release notes).
 
 ### MSI installer
 

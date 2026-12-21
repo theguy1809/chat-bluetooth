@@ -77,7 +77,29 @@ namespace BluetoothChat
         public static string LanguageButton { get { return _vietnamese ? "VI" : "EN"; } }
         public static string HelpButton { get { return P("Help", "Trợ giúp"); } }
         public static string GamesButton { get { return P("Games", "Trò chơi"); } }
-        public static string VersionText { get { return "v1.5  ·  .NET 8"; } }
+        public static string VersionText { get { return "v" + UpdateService.CurrentVersionText + "  ·  .NET 8"; } }
+
+        // ---------------------------------------------------------------- auto-update
+        public static string TtCheckUpdates { get { return P("Updates: click to check now (checked automatically on startup)", "Cập nhật: nhấn để kiểm tra ngay (tự động kiểm tra khi khởi động)"); } }
+        public static string TtCheckingUpdates { get { return P("Checking for a newer version…", "Đang tìm phiên bản mới hơn…"); } }
+        public static string TtUpdateDownloading(string version) { return F("Downloading v{0} in the background…", "Đang tải v{0} ở nền…", version); }
+        public static string TtUpdateReady(string version) { return F("v{0} is downloaded and verified. Click to restart and install.", "Đã tải và kiểm tra v{0}. Nhấn để khởi động lại và cài đặt.", version); }
+        public static string TtUpdateRetry(string version) { return F("The download of v{0} failed. Click to try again.", "Tải v{0} thất bại. Nhấn để thử lại.", version); }
+        public static string UpdateCheckingLabel { get { return P("Checking…", "Đang kiểm tra…"); } }
+        public static string UpdateDownloadingLabel(int percent) { return F("Updating… {0}%", "Đang cập nhật… {0}%", percent); }
+        public static string UpdateReadyLabel(string version) { return F("Update v{0}", "Cập nhật v{0}", version); }
+        public static string UpdateUpToDateLabel(string version) { return F("v{0}  ·  Up to date", "v{0}  ·  Mới nhất", version); }
+        public static string CheckingUpdatesStatus { get { return P("Checking for updates…", "Đang kiểm tra bản cập nhật…"); } }
+        public static string UpdateAvailableStatus(string version) { return F("Version {0} is available - downloading it in the background…", "Đã có phiên bản {0} - đang tải xuống ở nền…", version); }
+        public static string UpdateReadyStatus(string version) { return F("Version {0} is downloaded and verified. Click \"Update v{0}\" to restart and install.", "Đã tải và kiểm tra phiên bản {0}. Nhấn \"Cập nhật v{0}\" để khởi động lại và cài đặt.", version); }
+        public static string UpdateDownloadFailed(string error) { return F("Update download failed: {0}", "Tải bản cập nhật thất bại: {0}", error); }
+        public static string UpdateCheckFailed(string error) { return F("Update check failed: {0}", "Kiểm tra bản cập nhật thất bại: {0}", error); }
+        public static string UpToDateStatus(string version) { return F("You have the latest version (v{0}).", "Bạn đang dùng phiên bản mới nhất (v{0}).", version); }
+        public static string UpdateConfirmTitle { get { return P("Install update", "Cài đặt cập nhật"); } }
+        public static string UpdateConfirmBody(string version) { return F("Bluetooth Chat v{0} is ready to install.\n\nThe app will restart now to finish the update.", "Bluetooth Chat v{0} đã sẵn sàng để cài đặt.\n\nỨng dụng sẽ khởi động lại để hoàn tất cập nhật.", version); }
+        public static string UpdateInstallFailed(string error) { return F("Could not start the update: {0}", "Không thể bắt đầu cập nhật: {0}", error); }
+        public static string UpdateInstallStarted { get { return P("Restarting to finish the update…", "Đang khởi động lại để hoàn tất cập nhật…"); } }
+        public static string UpdatedStatus(string version) { return F("Updated to v{0}.", "Đã cập nhật lên v{0}.", version); }
 
         // ---------------------------------------------------------------- MAC bar
         public static string ThisPcMacLabel { get { return P("This PC MAC:", "MAC máy này:"); } }
@@ -597,6 +619,7 @@ namespace BluetoothChat
                     "3. On one PC click \"Listen\". On the other PC select the first PC and click \"Connect\", or use \"Join by MAC…\" with the other PC's MAC address (shown in the bar under the buttons).\n\n" +
                     "4. To try the app on a single PC, click \"Add Demo Peer\".\n\n" +
                     "5. Click \"Games\" to play Chess, Caro or Tag with a connected peer over Bluetooth — no Wi-Fi or internet is needed. You can also play against the Demo Peer.\n\n" +
+                    "6. Updates: on startup Bluetooth Chat checks GitHub Releases for a newer version, downloads it in the background and asks before restarting to install it. Click the version label (bottom right of the top bar) to check for updates at any time.\n\n" +
                     "Messages in \"Public Room\" reach every connected peer. Click a peer in \"Rooms & peers\" for a private chat.\n\n" +
                     "Tips: Enter sends a message, Shift+Enter adds a new line. Drag a file (up to 10 MB) onto the window to send it. Use the EN / VI button to switch between English and Tiếng Việt.",
                     "1. Bật Bluetooth trên cả hai máy (Cài đặt Windows → Bluetooth & thiết bị).\n\n" +
@@ -604,6 +627,7 @@ namespace BluetoothChat
                     "3. Trên một máy nhấn \"Lắng nghe\". Trên máy còn lại chọn máy đầu và nhấn \"Kết nối\", hoặc dùng \"Kết nối bằng MAC…\" với địa chỉ MAC của máy kia (hiển thị trên thanh dưới các nút).\n\n" +
                     "4. Muốn dùng thử trên một máy, hãy nhấn \"Thêm máy Demo\".\n\n" +
                     "5. Nhấn \"Trò chơi\" để chơi Cờ vua, Caro hoặc Đuổi bắt với máy đang kết nối qua Bluetooth — không cần Wi-Fi hay Internet. Bạn cũng có thể chơi với máy Demo.\n\n" +
+                    "6. Cập nhật: khi khởi động, Bluetooth Chat kiểm tra GitHub Releases để tìm bản mới, tải về ở nền và hỏi trước khi khởi động lại để cài đặt. Nhấn vào nhãn phiên bản (góc dưới bên phải thanh trên) để kiểm tra cập nhật bất cứ lúc nào.\n\n" +
                     "Tin nhắn trong \"Phòng chung\" đến mọi máy đang kết nối. Nhấn vào một máy trong \"Phòng & máy\" để trò chuyện riêng.\n\n" +
                     "Mẹo: Enter để gửi tin nhắn, Shift+Enter để xuống dòng. Kéo thả tệp (tối đa 10 MB) vào cửa sổ để gửi. Dùng nút EN / VI để chuyển giữa English và Tiếng Việt.");
             }

@@ -42,6 +42,9 @@ namespace BluetoothChat
         public static string PreferencesFile { get; } =
             System.IO.Path.Combine(AppDataDir, "settings.json");
 
+        public static string UpdatesDir { get; } =
+            System.IO.Path.Combine(AppDataDir, "updates");
+
         public static void EnsureFolders()
         {
             System.IO.Directory.CreateDirectory(AppDataDir);

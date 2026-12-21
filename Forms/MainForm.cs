@@ -65,12 +65,26 @@ namespace BluetoothChat.Forms
         private DateTime _localTypingLastSentUtc;
         private DateTime _localTypingLastActivityUtc;
 
+        // auto-update state
+        private readonly CancellationTokenSource _updateCts = new CancellationTokenSource();
+        private UpdateInfo _updateInfo;
+        private string _updateReadyPath;
+        private bool _updatesAllowed = true;
+        private bool _updateChecking;
+        private bool _showChecking;
+        private bool _updateDownloading;
+        private bool _updateUpToDate;
+        private bool _updatePromptOpen;
+        private int _updatePercent;
+        private DateTime _lastUpdateCheckUtc = DateTime.MinValue;
+
         public MainForm()
         {
             InitializeComponent();
 
             _prefs = UserPreferences.Load();
             Loc.SetLanguage(Loc.ResolveLanguage(_prefs.Language));
+            _updatesAllowed = !UpdateDisabledByArgs();
             _listBoldFont = new Font(lvChannels.Font, FontStyle.Bold);
             _server = new ChatServer();
 
@@ -98,6 +112,8 @@ namespace BluetoothChat.Forms
             btnSound.Click += (s, e) => ToggleSound();
             btnLanguage.Click += (s, e) => ToggleLanguage();
             btnHelp.Click += (s, e) => ShowHelp();
+            lblVersion.Cursor = Cursors.Hand;
+            lblVersion.Click += (s, e) => OnVersionLabelClick();
             btnEmoji.Click += (s, e) => EmojiPicker.Show(btnEmoji, InsertEmoji);
             btnJumpLatest.Click += (s, e) => JumpToLatest();
             txtInput.TextChanged += (s, e) => OnComposerTextChanged();
@@ -203,6 +219,20 @@ namespace BluetoothChat.Forms
                 UpdateComposerState();
                 LayoutChrome();
             }
+
+            bool justUpdated = false;
+            foreach (string arg in Environment.GetCommandLineArgs())
+            {
+                if (string.Equals(arg, "--updated", StringComparison.OrdinalIgnoreCase)) justUpdated = true;
+            }
+            if (justUpdated) SetStatus(Loc.UpdatedStatus(UpdateService.CurrentVersionText));
+
+            // Silent background update check shortly after startup; failures are never announced.
+            if (_updatesAllowed)
+            {
+                _lastUpdateCheckUtc = DateTime.UtcNow;
+                ScheduleUpdateCheck(2000);
+            }
         }
 
         private void OnUiTick()
@@ -215,6 +245,13 @@ namespace BluetoothChat.Forms
 
             if (_localTyping && (now - _localTypingLastActivityUtc).TotalMilliseconds >= AppSettings.TypingIdleMs)
                 StopLocalTyping();
+
+            // Re-check for a newer release every 6 hours while the app stays open.
+            if (_updatesAllowed && !_updateChecking && !_updateDownloading && _updateInfo == null &&
+                _lastUpdateCheckUtc != DateTime.MinValue && (now - _lastUpdateCheckUtc).TotalHours >= 6)
+            {
+                StartUpdateCheck(false);
+            }
 
             // Watch the radio roughly every 3 seconds and refresh the health pill.
             if ((now - _lastHealthProbeUtc).TotalSeconds >= 3)
@@ -240,6 +277,8 @@ namespace BluetoothChat.Forms
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             _shuttingDown = true;
+
+            try { _updateCts.Cancel(); } catch { }
 
             // Close the game room first so resign / cancel messages can still go out over live sockets.
             try { if (_gamesForm != null && !_gamesForm.IsDisposed) _gamesForm.Close(); } catch { }
@@ -274,6 +313,7 @@ namespace BluetoothChat.Forms
             try { _server.Shutdown(); } catch { }
             try { _server.Dispose(); } catch { }
             try { _listBoldFont.Dispose(); } catch { }
+            try { _updateCts.Dispose(); } catch { }
         }
 
         // ------------------------------------------------------------- layout
@@ -323,7 +363,7 @@ namespace BluetoothChat.Forms
             btnLanguage.AccessibleName = Loc.LanguageButtonAccessible;
             btnHelp.Text = Loc.HelpButton;
             btnHelp.AccessibleName = Loc.HelpButton;
-            lblVersion.Text = Loc.VersionText;
+            UpdateUpdateLabel();
 
             btnScan.Text = Loc.ScanDevices;
             btnListen.Text = _server != null && _server.IsListening ? Loc.StopListening : Loc.Listen;
@@ -430,6 +470,244 @@ namespace BluetoothChat.Forms
             {
                 form.ShowDialog(this);
             }
+        }
+
+        // ------------------------------------------------------------- auto-update
+
+        private static bool UpdateDisabledByArgs()
+        {
+            if (string.Equals(Environment.GetEnvironmentVariable("BLUETOOTHCHAT_NO_UPDATE"), "1", StringComparison.Ordinal))
+                return true;
+            foreach (string arg in Environment.GetCommandLineArgs())
+            {
+                if (string.Equals(arg, "--no-update", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        private void ScheduleUpdateCheck(int delayMs)
+        {
+            if (!_updatesAllowed || _shuttingDown) return;
+            CancellationToken token = _updateCts.Token;
+            Task.Run(async () =>
+            {
+                try { await Task.Delay(delayMs, token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                Post(() => { if (!_shuttingDown) StartUpdateCheck(false); });
+            });
+        }
+
+        private void StartUpdateCheck(bool manual)
+        {
+            if (_shuttingDown || IsDisposed) return;
+            if (!manual && !_updatesAllowed) return;
+            if (_updateChecking || _updateDownloading) return;
+            if (!manual && _updateInfo != null) return;
+
+            _updateChecking = true;
+            _showChecking = manual;
+            _updateUpToDate = false;
+            _lastUpdateCheckUtc = DateTime.UtcNow;
+            if (manual)
+            {
+                UpdateUpdateLabel();
+                SetStatus(Loc.CheckingUpdatesStatus);
+            }
+
+            CancellationToken token = _updateCts.Token;
+            Version current = UpdateService.CurrentVersion;
+            Task.Run(async () =>
+            {
+                UpdateInfo found = null;
+                string error = null;
+                try { found = await UpdateService.CheckAsync(token, current).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex) { error = ex.Message; }
+                Post(() => OnUpdateCheckCompleted(found, error, manual));
+            });
+        }
+
+        private void OnUpdateCheckCompleted(UpdateInfo found, string error, bool manual)
+        {
+            _updateChecking = false;
+            _showChecking = false;
+            if (_shuttingDown || IsDisposed) return;
+
+            if (error != null || found == null)
+            {
+                if (!manual) return; // background checks stay silent
+                if (error != null)
+                {
+                    UpdateUpdateLabel();
+                    SetStatus(Loc.UpdateCheckFailed(error));
+                }
+                else
+                {
+                    _updateUpToDate = true;
+                    UpdateUpdateLabel();
+                    SetStatus(Loc.UpToDateStatus(UpdateService.CurrentVersionText));
+                }
+                return;
+            }
+
+            if (_updateInfo != null &&
+                string.Equals(_updateInfo.VersionText, found.VersionText, StringComparison.Ordinal) &&
+                !string.IsNullOrEmpty(_updateReadyPath) && File.Exists(_updateReadyPath))
+            {
+                UpdateUpdateLabel();
+                if (manual) SetStatus(Loc.UpdateReadyStatus(_updateInfo.VersionText));
+                return;
+            }
+
+            _updateInfo = found;
+            _updateReadyPath = null;
+            _updateUpToDate = false;
+            SetStatus(Loc.UpdateAvailableStatus(found.VersionText));
+            StartUpdateDownload(found);
+        }
+
+        private void StartUpdateDownload(UpdateInfo info)
+        {
+            if (_shuttingDown || info == null || _updateDownloading) return;
+
+            _updateDownloading = true;
+            _updateReadyPath = null;
+            _updatePercent = 0;
+            _updateUpToDate = false;
+            UpdateUpdateLabel();
+
+            CancellationToken token = _updateCts.Token;
+            int lastPercent = -1;
+            var progress = new Progress<int>(percent =>
+            {
+                if (_shuttingDown || !_updateDownloading) return;
+                int clamped = Math.Max(0, Math.Min(100, percent));
+                if (clamped == lastPercent) return;
+                lastPercent = clamped;
+                _updatePercent = clamped;
+                UpdateUpdateLabel();
+            });
+
+            Task.Run(async () =>
+            {
+                string path = null;
+                string error = null;
+                try { path = await UpdateService.DownloadAsync(info, progress, token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex) { error = ex.Message; }
+                Post(() => OnUpdateDownloadCompleted(info, path, error));
+            });
+        }
+
+        private void OnUpdateDownloadCompleted(UpdateInfo info, string path, string error)
+        {
+            _updateDownloading = false;
+            _updatePercent = 0;
+            if (_shuttingDown || IsDisposed) return;
+
+            if (error != null || string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                _updateReadyPath = null;
+                UpdateUpdateLabel();
+                SetStatus(Loc.UpdateDownloadFailed(error ?? "the downloaded file is missing"));
+                return;
+            }
+
+            _updateReadyPath = path;
+            _updateInfo = info;
+            UpdateUpdateLabel();
+            SetStatus(Loc.UpdateReadyStatus(info.VersionText));
+        }
+
+        private void OnVersionLabelClick()
+        {
+            if (_shuttingDown || IsDisposed) return;
+            if (_updateDownloading || _updatePromptOpen) return;
+
+            if (_updateInfo != null && !string.IsNullOrEmpty(_updateReadyPath) && File.Exists(_updateReadyPath))
+            {
+                PromptInstallUpdate();
+                return;
+            }
+            if (_updateChecking) return;
+            if (_updateInfo != null)
+            {
+                StartUpdateDownload(_updateInfo);
+                return;
+            }
+            StartUpdateCheck(true);
+        }
+
+        private void PromptInstallUpdate()
+        {
+            if (_updatePromptOpen || _updateInfo == null || string.IsNullOrEmpty(_updateReadyPath)) return;
+            _updatePromptOpen = true;
+            try
+            {
+                DialogResult answer = MessageBox.Show(this,
+                    Loc.UpdateConfirmBody(_updateInfo.VersionText), Loc.UpdateConfirmTitle,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1);
+                if (answer != DialogResult.Yes) return;
+
+                string error;
+                string target = UpdateService.ResolveInstallTarget(out error);
+                if (target == null)
+                {
+                    SetStatus(Loc.UpdateInstallFailed(error ?? "unknown error"));
+                    return;
+                }
+                if (!UpdateService.StartInstaller(_updateReadyPath, target, _updateInfo, out error))
+                {
+                    SetStatus(Loc.UpdateInstallFailed(error ?? "unknown error"));
+                    return;
+                }
+                SetStatus(Loc.UpdateInstallStarted);
+                BeginInvoke(new Action(() => { if (!IsDisposed) Close(); }));
+            }
+            finally
+            {
+                _updatePromptOpen = false;
+            }
+        }
+
+        private void UpdateUpdateLabel()
+        {
+            if (lblVersion == null) return;
+
+            string text = Loc.VersionText;
+            Color color = Theme.TextFaint;
+            string tip = Loc.TtCheckUpdates;
+
+            if (_updateDownloading)
+            {
+                text = Loc.UpdateDownloadingLabel(_updatePercent);
+                color = Theme.AccentLight;
+                tip = Loc.TtUpdateDownloading(_updateInfo != null ? _updateInfo.VersionText : string.Empty);
+            }
+            else if (_updateInfo != null)
+            {
+                text = Loc.UpdateReadyLabel(_updateInfo.VersionText);
+                color = Theme.AccentLight;
+                tip = string.IsNullOrEmpty(_updateReadyPath)
+                    ? Loc.TtUpdateRetry(_updateInfo.VersionText)
+                    : Loc.TtUpdateReady(_updateInfo.VersionText);
+            }
+            else if (_updateChecking && _showChecking)
+            {
+                text = Loc.UpdateCheckingLabel;
+                tip = Loc.TtCheckingUpdates;
+            }
+            else if (_updateUpToDate && !_updateChecking)
+            {
+                text = Loc.UpdateUpToDateLabel(UpdateService.CurrentVersionText);
+                color = Theme.Green;
+            }
+
+            if (!string.Equals(lblVersion.Text, text, StringComparison.Ordinal)) lblVersion.Text = text;
+            if (lblVersion.ForeColor != color) lblVersion.ForeColor = color;
+            lblVersion.AccessibleName = tip;
+            if (toolTip != null) toolTip.SetToolTip(lblVersion, tip);
+            LayoutTopBar();
         }
 
         private void OpenGames()
