@@ -169,15 +169,15 @@ namespace BluetoothChat.Controls
                 case ".tif":
                 case ".tiff":
                 case ".webp":
-                    return Color.FromArgb(15, 118, 110);   // teal - image
+                    return Color.FromArgb(66, 124, 118);   // teal - image
                 case ".pdf":
-                    return Color.FromArgb(190, 50, 62);    // red - PDF
+                    return Color.FromArgb(168, 72, 82);    // red - PDF
                 case ".zip":
                 case ".rar":
                 case ".7z":
                 case ".tar":
                 case ".gz":
-                    return Color.FromArgb(180, 116, 22);   // amber - archive
+                    return Color.FromArgb(166, 122, 58);   // amber - archive
                 case ".txt":
                 case ".md":
                 case ".csv":
@@ -190,14 +190,14 @@ namespace BluetoothChat.Controls
                 case ".log":
                 case ".json":
                 case ".xml":
-                    return Color.FromArgb(37, 99, 235);    // blue - document
+                    return Color.FromArgb(78, 113, 150);   // blue - document
                 case ".mp3":
                 case ".wav":
                 case ".mp4":
                 case ".mov":
                 case ".avi":
                 case ".mkv":
-                    return Color.FromArgb(124, 58, 237);   // violet - media
+                    return Color.FromArgb(118, 96, 168);   // violet - media
                 case ".exe":
                 case ".msi":
                 case ".bat":
@@ -205,7 +205,7 @@ namespace BluetoothChat.Controls
                 case ".ps1":
                     return Color.FromArgb(100, 110, 128);  // slate - program/script
                 default:
-                    return Color.FromArgb(71, 105, 150);
+                    return Color.FromArgb(78, 110, 146);
             }
         }
 
@@ -896,13 +896,8 @@ namespace BluetoothChat.Controls
                 using (var path = new GraphicsPath())
                 {
                     path.AddEllipse(r);
-                    using (var brush = new LinearGradientBrush(
-                               new RectangleF(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2),
-                               Color.FromArgb(96, 165, 250), Color.FromArgb(37, 99, 235), 55f))
-                    {
-                        g.FillPath(brush, path);
-                    }
-                    using (var pen = new Pen(Color.FromArgb(90, 255, 255, 255), Math.Max(1f, _scale))) g.DrawPath(pen, path);
+                    using (var brush = new SolidBrush(Theme.Accent)) g.FillPath(brush, path);
+                    using (var pen = new Pen(Theme.WithAlpha(Color.White, 48), Math.Max(1f, _scale))) g.DrawPath(pen, path);
                 }
             }
             else
@@ -935,10 +930,8 @@ namespace BluetoothChat.Controls
             {
                 if (own)
                 {
-                    var gradRect = new RectangleF(bubble.X - 1, bubble.Y - 1, bubble.Width + 2, bubble.Height + 2);
-                    using (var brush = new LinearGradientBrush(gradRect, Color.FromArgb(59, 130, 250), Color.FromArgb(29, 78, 216), 35f))
-                        g.FillPath(brush, path);
-                    using (var pen = new Pen(Color.FromArgb(110, 147, 197, 253), Math.Max(1f, _scale))) g.DrawPath(pen, path);
+                    using (var brush = new SolidBrush(Theme.Accent)) g.FillPath(brush, path);
+                    using (var pen = new Pen(Theme.AccentDark, Math.Max(1f, _scale))) g.DrawPath(pen, path);
                 }
                 else
                 {
@@ -949,8 +942,8 @@ namespace BluetoothChat.Controls
                 }
             }
 
-            Color textColor = own ? Theme.TextOnAccent : (history ? Color.FromArgb(190, 203, 222) : Theme.Text);
-            Color linkColor = own ? Color.FromArgb(219, 234, 254) : Theme.LinkBlue;
+            Color textColor = own ? Theme.TextOnAccent : (history ? Theme.TextMuted : Theme.Text);
+            Color linkColor = own ? Color.FromArgb(222, 234, 246) : Theme.LinkBlue;
             PaintRichLines(g, li, oy, textColor, linkColor);
         }
 
@@ -1032,10 +1025,8 @@ namespace BluetoothChat.Controls
                     }
                     else
                     {
-                        var gradRect = new RectangleF(bubble.X - 1, bubble.Y - 1, bubble.Width + 2, bubble.Height + 2);
-                        using (var brush = new LinearGradientBrush(gradRect, Color.FromArgb(55, 124, 246), Color.FromArgb(29, 78, 216), 35f))
-                            g.FillPath(brush, path);
-                        using (var pen = new Pen(Color.FromArgb(110, 147, 197, 253), Math.Max(1f, _scale))) g.DrawPath(pen, path);
+                        using (var brush = new SolidBrush(Theme.Accent)) g.FillPath(brush, path);
+                        using (var pen = new Pen(Theme.AccentDark, Math.Max(1f, _scale))) g.DrawPath(pen, path);
                     }
                 }
                 else
@@ -1141,9 +1132,9 @@ namespace BluetoothChat.Controls
         {
             RectangleF pill = Shift(li.BubbleRect, oy);
             bool error = li.IsError;
-            Color fill = error ? Color.FromArgb(43, 21, 27) : Color.FromArgb(17, 27, 43);
-            Color border = error ? Color.FromArgb(107, 38, 53) : Color.FromArgb(29, 44, 66);
-            Color textColor = error ? Color.FromArgb(252, 165, 165) : Color.FromArgb(142, 160, 184);
+            Color fill = error ? Color.FromArgb(43, 24, 27) : Theme.Surface;
+            Color border = error ? Color.FromArgb(107, 48, 52) : Theme.BorderSoft;
+            Color textColor = error ? Color.FromArgb(214, 150, 150) : Theme.TextMuted;
             float radius = Math.Min(pill.Height / 2f, S(12));
 
             using (GraphicsPath path = Theme.RoundRect(pill, radius))
@@ -1169,8 +1160,8 @@ namespace BluetoothChat.Controls
             int cy = Math.Max(S(70), ClientSize.Height / 2 - S(34));
             float r = S(34);
 
-            using (var brush = new SolidBrush(Color.FromArgb(20, 36, 62))) g.FillEllipse(brush, cx - r, cy - r, r * 2, r * 2);
-            using (var pen = new Pen(Color.FromArgb(35, 64, 105), Math.Max(1f, _scale))) g.DrawEllipse(pen, cx - r, cy - r, r * 2, r * 2);
+            using (var brush = new SolidBrush(Theme.AccentSoft)) g.FillEllipse(brush, cx - r, cy - r, r * 2, r * 2);
+            using (var pen = new Pen(Theme.Border, Math.Max(1f, _scale))) g.DrawEllipse(pen, cx - r, cy - r, r * 2, r * 2);
 
             // chat bubble glyph
             float bw = S(30), bh = S(21);
@@ -1187,7 +1178,7 @@ namespace BluetoothChat.Controls
                 };
                 g.FillPolygon(brush, tail);
             }
-            using (var dot = new SolidBrush(Color.FromArgb(20, 36, 62)))
+            using (var dot = new SolidBrush(Theme.AccentSoft))
             {
                 float d = S(4);
                 for (int i = 0; i < 3; i++)
@@ -1231,11 +1222,11 @@ namespace BluetoothChat.Controls
             int top = S(6), bottom = ClientSize.Height - S(6);
             var track = new RectangleF(ClientSize.Width - S(10), top, S(6), Math.Max(1, bottom - top));
             using (GraphicsPath tp = Theme.RoundRect(track, S(3)))
-            using (var tb = new SolidBrush(Color.FromArgb(16, 25, 40))) g.FillPath(tb, tp);
+            using (var tb = new SolidBrush(Theme.BorderSoft)) g.FillPath(tb, tp);
 
             RectangleF thumb = ScrollThumbRect();
             using (GraphicsPath sp = Theme.RoundRect(thumb, S(3)))
-            using (var sb = new SolidBrush(_draggingScroll || _hoverScroll ? Theme.AccentLight : Color.FromArgb(62, 84, 116)))
+            using (var sb = new SolidBrush(_draggingScroll || _hoverScroll ? Theme.AccentLight : Color.FromArgb(82, 94, 110)))
                 g.FillPath(sb, sp);
         }
 

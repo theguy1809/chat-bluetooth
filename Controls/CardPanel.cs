@@ -25,7 +25,7 @@ namespace BluetoothChat.Controls
             set { _subtitle = value ?? string.Empty; Invalidate(); }
         }
 
-        public int CornerRadius { get; set; } = 14;
+        public int CornerRadius { get; set; } = 10;
 
         public CardPanel()
         {

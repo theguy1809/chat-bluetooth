@@ -57,7 +57,7 @@ namespace BluetoothChat
         }
 
         // ---------------------------------------------------------------- application
-        public static string Tagline { get { return P("Offline mesh chat  ·  files  ·  no internet", "Chat Bluetooth  ·  gửi tệp  ·  không Wi-Fi"); } }
+        public static string Tagline { get { return P("Bluetooth chat for Windows", "Trò chuyện Bluetooth cho Windows"); } }
         public static string UnexpectedErrorTitle { get { return P("Unexpected error", "Lỗi không mong muốn"); } }
         public static string UnknownFatalError { get { return P("Unknown fatal error", "Lỗi nghiêm trọng không xác định"); } }
         public static string FatalErrorTitle { get { return P("Fatal error", "Lỗi nghiêm trọng"); } }
@@ -125,7 +125,7 @@ namespace BluetoothChat
         public static string TtEmoji { get { return P("Insert an emoji", "Chèn biểu cảm"); } }
         public static string TtSend { get { return P("Send message (Enter). Shift+Enter adds a new line.", "Gửi tin nhắn (Enter). Shift+Enter để xuống dòng."); } }
         public static string TtSendFile { get { return P("Transfer the attached file (10 MB limit)", "Gửi tệp đã đính kèm (tối đa 10 MB)"); } }
-        public static string TtSelectFile { get { return P("Choose a file, or simply drag and drop one onto the window", "Chọn một tệp, hoặc kéo thả tệp thẳng vào cửa sổ"); } }
+        public static string TtSelectFile { get { return P("Choose a file, or drag and drop one onto the window", "Chọn một tệp, hoặc kéo thả tệp vào cửa sổ"); } }
         public static string TtTyping { get { return P("Shown while another peer is typing", "Hiện khi máy khác đang nhập"); } }
         public static string TtConnect { get { return P("Connect to the selected device", "Kết nối tới thiết bị đã chọn"); } }
         public static string TtPair { get { return P("Pair the selected device with Windows", "Ghép đôi thiết bị đã chọn với Windows"); } }
@@ -134,7 +134,7 @@ namespace BluetoothChat
         public static string LanguageButtonAccessible { get { return P("Switch language to Tiếng Việt", "Chuyển ngôn ngữ sang English"); } }
         public static string LanguageSwitched { get { return P("Language switched to English.", "Đã chuyển sang Tiếng Việt."); } }
         public static string TtHelp { get { return P("How to connect two PCs", "Hướng dẫn kết nối hai máy"); } }
-        public static string TtGames { get { return P("Play Chess, Caro or Tag with a peer over Bluetooth (no Wi-Fi needed)", "Chơi Cờ vua, Caro hoặc Đuổi bắt với máy khác qua Bluetooth (không cần Wi-Fi)"); } }
+        public static string TtGames { get { return P("Play games with a connected peer or the Demo Peer", "Chơi trò chơi với máy đang kết nối hoặc máy Demo"); } }
         public static string TtSoundOn { get { return P("Message sounds: on (click to mute)", "Âm thanh tin nhắn: đang bật (nhấn để tắt)"); } }
         public static string TtSoundOff { get { return P("Message sounds: muted (click to turn on)", "Âm thanh tin nhắn: đang tắt (nhấn để bật)"); } }
 
@@ -514,15 +514,16 @@ namespace BluetoothChat
         public static string NoAnswerWithin(int milliseconds) { return P("no answer within " + milliseconds + " ms", "không phản hồi trong " + milliseconds + " ms"); }
 
         // ---------------------------------------------------------------- games
-        public static string GameWindowTitle { get { return P("Bluetooth Games", "Trò chơi Bluetooth"); } }
-        public static string GameSubtitle { get { return P("Play directly over Bluetooth — no Wi-Fi or internet needed.", "Chơi trực tiếp qua Bluetooth — không cần Wi-Fi hay Internet."); } }
-        public static string GameBoardPlaceholder { get { return P("Choose a game and an opponent,\nthen press Invite to play.\n\nWorks over Bluetooth or with the built-in Demo Peer.", "Chọn trò chơi và đối thủ,\nrồi nhấn Mời chơi.\n\nChơi qua Bluetooth hoặc với máy Demo có sẵn."); } }
+        public static string GameWindowTitle { get { return P("Games", "Trò chơi"); } }
+        public static string GameSubtitle { get { return P("Play over Bluetooth or against the Demo Peer.", "Chơi qua Bluetooth hoặc với máy Demo."); } }
+        public static string GameBoardPlaceholder { get { return P("Pick a game and an opponent,\nthen press Invite.", "Chọn trò chơi và đối thủ,\nrồi nhấn Mời."); } }
         public static string GameName(GameKind kind)
         {
             switch (kind)
             {
                 case GameKind.Chess: return P("Chess", "Cờ vua");
                 case GameKind.Caro: return P("Caro", "Caro");
+                case GameKind.Sabotage: return "Sabotage";
                 default: return P("Tag (Chase)", "Đuổi bắt");
             }
         }
@@ -536,6 +537,9 @@ namespace BluetoothChat
                 case GameKind.Caro:
                     return P("Caro: the host plays X and moves first. Get five in a row to win.",
                              "Caro: chủ ván cầm X và đi trước. Ai có năm quân liên tiếp trước sẽ thắng.");
+                case GameKind.Sabotage:
+                    return P("Sabotage: 3–6 players, one saboteur. Invite players, then start the game.",
+                             "Sabotage: 3–6 người, một kẻ phá hoại. Mời người chơi rồi bắt đầu.");
                 default:
                     return P("Tag: the host is the red chaser, the guest runs. The runner wins after surviving 15 moves.",
                              "Đuổi bắt: chủ ván là quân đuổi màu đỏ, khách là người chạy. Người chạy thắng nếu trụ được 15 lượt.");
@@ -546,9 +550,9 @@ namespace BluetoothChat
         public static string GameWaitingButton { get { return P("Waiting…", "Đang chờ…"); } }
         public static string GameResignButton { get { return P("Resign", "Xin thua"); } }
         public static string GameRematchButton { get { return P("Rematch", "Chơi lại"); } }
-        public static string GameNoCompatiblePeers { get { return P("No game-capable peer is online. Connect a PC running v1.5 over Bluetooth or add a Demo Peer.", "Chưa có máy nào chơi được. Hãy kết nối máy chạy bản 1.5 qua Bluetooth hoặc thêm máy Demo."); } }
+        public static string GameNoCompatiblePeers { get { return P("No compatible peer is online. Connect a PC on v1.5 or newer, or add the Demo Peer.", "Chưa có máy nào chơi được. Hãy kết nối máy chạy bản 1.5 trở lên hoặc thêm máy Demo."); } }
         public static string GameSelectPeer { get { return P("Select an opponent first.", "Hãy chọn đối thủ trước."); } }
-        public static string GamePeerUnsupported { get { return P("This peer cannot play games yet (it needs v1.5 or newer).", "Máy này chưa chơi được trò chơi (cần bản 1.5 trở lên)."); } }
+        public static string GamePeerUnsupported { get { return P("This peer needs v1.5 or newer to play games.", "Máy này cần bản 1.5 trở lên để chơi trò chơi."); } }
         public static string GameSendFailed(string message) { return P("Could not send the game move: " + message, "Không gửi được nước đi: " + message); }
         public static string GameInvalidPayload { get { return P("The game message is invalid or too long.", "Gói trò chơi không hợp lệ hoặc quá dài."); } }
         public static string GameInviteTitle { get { return P("Game invite", "Lời mời chơi"); } }
@@ -606,6 +610,186 @@ namespace BluetoothChat
         public static string GameResultOpponentResigned(string opponent) { return P(opponent + " resigned — you win!", opponent + " đã xin thua — bạn thắng!"); }
         public static string GameResultOpponentLeft(string opponent) { return P(opponent + " disconnected — you win!", opponent + " đã mất kết nối — bạn thắng!"); }
 
+        // ---------------------------------------------------------------- sabotage
+        public static string SabBoardPlaceholder
+        {
+            get
+            {
+                return P("Invite players to open a Sabotage lobby.\n\nSabotage needs 3–6 players. The Demo Peer fills the lobby with bots, so you can also play alone.",
+                         "Mời người chơi để mở phòng chờ Sabotage.\n\nSabotage cần 3–6 người. Máy Demo sẽ thêm bot vào phòng để bạn có thể chơi một mình.");
+            }
+        }
+        public static string SabStationName { get { return P("Kestrel Station", "Trạm Kestrel"); } }
+        public static string SabTasksProgress(int done, int total) { return P("Tasks " + done + "/" + total, "Nhiệm vụ " + done + "/" + total); }
+        public static string SabRoomName(int room)
+        {
+            switch (room)
+            {
+                case 0: return P("Bridge", "Cầu chỉ huy");
+                case 1: return P("Reactor", "Lò phản ứng");
+                case 2: return P("Medbay", "Y tế");
+                case 3: return P("Cargo", "Kho hàng");
+                case 4: return P("Hub", "Trung tâm");
+                case 5: return P("Lab", "Phòng thí nghiệm");
+                case 6: return P("Engine", "Động cơ");
+                case 7: return P("Comms", "Liên lạc");
+                default: return P("Armory", "Kho vũ khí");
+            }
+        }
+        public static string SabYourRoomTag { get { return P("You are here", "Bạn đang ở đây"); } }
+
+        public static string SabLobbyTitle { get { return P("Sabotage lobby", "Phòng chờ Sabotage"); } }
+        public static string SabLobbySubtitle { get { return P("3–6 players. One of you is the saboteur.", "3–6 người chơi. Một người là kẻ phá hoại."); } }
+        public static string SabLobbyHint(int missing)
+        {
+            return missing <= 1
+                ? P("Invite 1 more player to start.", "Mời thêm 1 người để bắt đầu.")
+                : P("Invite " + missing + " more players to start.", "Mời thêm " + missing + " người để bắt đầu.");
+        }
+        public static string SabLobbyReadyHint { get { return P("Ready. The host can start the game.", "Đã đủ người. Chủ phòng có thể bắt đầu."); } }
+        public static string SabHostTag { get { return P("Host", "Chủ phòng"); } }
+        public static string SabYouTag { get { return P("You", "Bạn"); } }
+        public static string SabBotTag { get { return P("Bot", "Máy"); } }
+        public static string SabOpenSlot { get { return P("Open slot", "Chỗ trống"); } }
+
+        public static string SabMeetingEmergencyTitle { get { return P("Emergency Meeting", "Họp khẩn cấp"); } }
+        public static string SabMeetingBodyTitle { get { return P("Reported Body", "Báo cáo thi thể"); } }
+        public static string SabMeetingCalled(string caller) { return P(caller + " called an emergency meeting.", caller + " đã gọi cuộc họp khẩn cấp."); }
+        public static string SabMeetingReported(string caller, string victim)
+        {
+            return P(caller + " reported the body of " + victim + ".", caller + " đã báo cáo thi thể của " + victim + ".");
+        }
+        public static string SabMeetingTime(int seconds)
+        {
+            seconds = Math.Max(0, seconds);
+            return "0:" + seconds.ToString("00");
+        }
+        public static string SabDeadTag { get { return P("Dead", "Đã chết"); } }
+        public static string SabVotedTag { get { return P("Voted", "Đã bỏ phiếu"); } }
+        public static string SabVoteHint { get { return P("Click a player or Skip to vote.", "Nhấn vào một người chơi hoặc Bỏ qua để bỏ phiếu."); } }
+        public static string SabVoteRecorded { get { return P("Vote recorded. You can change it until voting ends.", "Đã ghi phiếu. Bạn có thể đổi phiếu trước khi hết giờ."); } }
+        public static string SabGhostNoVote { get { return P("Ghosts cannot vote. Waiting for the others…", "Hồn ma không thể bỏ phiếu. Đang chờ những người khác…"); } }
+        public static string SabSkipVote { get { return P("Skip vote", "Bỏ qua"); } }
+
+        public static string SabWinnerCrew { get { return P("CREW WINS", "PHI HÀNH ĐOÀN THẮNG"); } }
+        public static string SabWinnerSaboteur { get { return P("SABOTEUR WINS", "KẺ PHÁ HOẠI THẮNG"); } }
+        public static string SabMatchClosed { get { return P("MATCH ENDED", "VÁN ĐẤU KẾT THÚC"); } }
+        public static string SabEndReason(string reason)
+        {
+            switch (reason)
+            {
+                case "tasks": return P("All tasks were completed.", "Đã hoàn thành tất cả nhiệm vụ.");
+                case "ejected": return P("The saboteur was ejected.", "Kẻ phá hoại đã bị loại.");
+                case "parity": return P("The saboteur now matches the crew.", "Kẻ phá hoại đã ngang bằng phi hành đoàn.");
+                case "saboteur-left": return P("The saboteur left the game.", "Kẻ phá hoại đã rời ván.");
+                case "host-left": return P("The host ended the match.", "Chủ phòng đã kết thúc ván.");
+                default: return P("The match was closed.", "Ván đấu đã đóng.");
+            }
+        }
+        public static string SabYouWon { get { return P("You win.", "Bạn thắng."); } }
+        public static string SabYouLost { get { return P("You lose.", "Bạn thua."); } }
+        public static string SabYouWere(string role) { return P("You were " + role + ".", "Bạn là " + role + "."); }
+        public static string SabYouAre(string role) { return P("You are " + role, "Bạn là " + role); }
+        public static string SabRoleCrew { get { return P("Crew", "Phi hành đoàn"); } }
+        public static string SabRoleSaboteur { get { return P("Saboteur", "Kẻ phá hoại"); } }
+
+        public static string SabTaskTitle(int taskId) { return P("Task: " + SabTaskName(taskId), "Nhiệm vụ: " + SabTaskName(taskId)); }
+        public static string SabTaskName(int taskId)
+        {
+            switch (taskId)
+            {
+                case 0: return P("Wiring", "Đấu dây");
+                case 1: return P("Fuel", "Nạp nhiên liệu");
+                case 2: return P("Samples", "Mẫu bệnh phẩm");
+                case 3: return P("Course", "Lập lộ trình");
+                case 4: return P("Comms", "Sửa liên lạc");
+                default: return P("Crates", "Kiểm kê hàng");
+            }
+        }
+        public static string SabTaskInstruction { get { return P("Click the lights in the order shown above.", "Nhấn các đèn theo đúng thứ tự hiển thị ở trên."); } }
+        public static string SabTaskWrong { get { return P("Wrong order. Starting over.", "Sai thứ tự. Làm lại từ đầu."); } }
+        public static string SabCancel { get { return P("Cancel", "Huỷ"); } }
+
+        public static string SabStartButton { get { return P("Start game", "Bắt đầu"); } }
+        public static string SabNewRoundButton { get { return P("New round", "Ván mới"); } }
+        public static string SabLeaveButton { get { return P("Leave game", "Rời ván"); } }
+        public static string SabEndMatchButton { get { return P("End match", "Kết thúc ván"); } }
+        public static string SabNoCompatiblePeers { get { return P("No Sabotage-capable peer is online. Connect a PC on v1.7 or newer, or add the Demo Peer.", "Chưa có máy chơi được Sabotage. Hãy kết nối máy chạy bản 1.7 trở lên hoặc thêm máy Demo."); } }
+        public static string SabStatusSaboteurGhost { get { return P("Saboteur · You are out. Watch the crew finish or fail.", "Kẻ phá hoại · Bạn đã bị loại. Hãy xem phi hành đoàn hoàn thành hay thất bại."); } }
+        public static string SabRematchRequested { get { return P("Asked the host for a new round…", "Đã xin chủ phòng mở ván mới…"); } }
+        public static string SabCancelLobbyButton { get { return P("Cancel lobby", "Huỷ phòng chờ"); } }
+        public static string SabInvitePlayerButton { get { return P("Invite player", "Mời người chơi"); } }
+        public static string SabWaitingHost { get { return P("Waiting for the host…", "Đang chờ chủ phòng…"); } }
+        public static string SabDoTaskButton { get { return P("Do task", "Làm nhiệm vụ"); } }
+        public static string SabStrikeButton { get { return P("Strike", "Hạ gục"); } }
+        public static string SabStrikeTargetButton(string name) { return P("Strike " + name, "Hạ gục " + name); }
+        public static string SabReportButton { get { return P("Report", "Báo cáo"); } }
+        public static string SabEmergencyButton { get { return P("Emergency", "Họp khẩn cấp"); } }
+
+        public static string SabStatusLobbyHost(int count)
+        {
+            return _vietnamese
+                ? "Phòng chờ: " + count + " người. Mời thêm hoặc bắt đầu."
+                : "Lobby: " + count + (count == 1 ? " player" : " players") + ". Invite more or start the game.";
+        }
+        public static string SabStatusLobbyGuest { get { return P("Waiting for the host to start…", "Đang chờ chủ phòng bắt đầu…"); } }
+        public static string SabStatusJoining { get { return P("Joining lobby…", "Đang vào phòng chờ…"); } }
+        public static string SabStatusCrew(string taskName, string roomName)
+        {
+            return P("Crew · Next task: " + taskName + " in " + roomName + ".", "Phi hành đoàn · Nhiệm vụ tiếp theo: " + taskName + " tại " + roomName + ".");
+        }
+        public static string SabStatusCrewHere(string taskName)
+        {
+            return P("Crew · " + taskName + " can be done here. Press Do task.", "Phi hành đoàn · Có thể làm " + taskName + " tại đây. Nhấn Làm nhiệm vụ.");
+        }
+        public static string SabStatusCrewDone { get { return P("Crew · All your tasks are done. Stay safe.", "Phi hành đoàn · Bạn đã làm xong nhiệm vụ. Hãy cẩn thận."); } }
+        public static string SabStatusSaboteurReady { get { return P("Saboteur · Strike is ready. Get a crewmate alone and press Strike.", "Kẻ phá hoại · Đã có thể hạ gục. Hãy ở riêng với phi hành đoàn và nhấn Hạ gục."); } }
+        public static string SabStatusSaboteurTarget(string name) { return P("Saboteur · Target: " + name + ". Press Strike.", "Kẻ phá hoại · Mục tiêu: " + name + ". Nhấn Hạ gục."); }
+        public static string SabStatusSaboteurWait(int seconds)
+        {
+            return P("Saboteur · Strike ready in " + seconds + "s. Blend in with the crew.", "Kẻ phá hoại · Hạ gục sẵn sàng sau " + seconds + " giây. Hãy trà trộn.");
+        }
+        public static string SabStatusGhost { get { return P("Ghost · Keep finishing your tasks to help the crew.", "Hồn ma · Tiếp tục làm nhiệm vụ để giúp phi hành đoàn."); } }
+        public static string SabStatusBody { get { return P("There is a body in this room. Press Report.", "Có thi thể trong phòng này. Nhấn Báo cáo."); } }
+        public static string SabStatusMeeting(int seconds)
+        {
+            return P("Meeting · Discuss in chat, then vote. " + seconds + "s left.", "Cuộc họp · Thảo luận trong chat rồi bỏ phiếu. Còn " + seconds + " giây.");
+        }
+        public static string SabStatusMeetingGhost(int seconds)
+        {
+            return P("Meeting · Ghosts cannot vote. " + seconds + "s left.", "Cuộc họp · Hồn ma không được bỏ phiếu. Còn " + seconds + " giây.");
+        }
+
+        public static string SabNoticeStarted { get { return P("The game has started. Find your tasks and watch the others.", "Ván đấu bắt đầu. Hãy tìm nhiệm vụ và để ý những người khác."); } }
+        public static string SabNoticeReported(string caller, string victim)
+        {
+            return P(caller + " reported the body of " + victim + ".", caller + " đã báo cáo thi thể của " + victim + ".");
+        }
+        public static string SabNoticeEmergency(string caller) { return P(caller + " called an emergency meeting.", caller + " đã gọi cuộc họp khẩn cấp."); }
+        public static string SabNoticeEjected(string name, bool saboteur)
+        {
+            return saboteur
+                ? P(name + " was ejected. They were the saboteur.", name + " đã bị loại. Đó là kẻ phá hoại.")
+                : P(name + " was ejected. They were not the saboteur.", name + " đã bị loại. Họ không phải kẻ phá hoại.");
+        }
+        public static string SabNoticeTie { get { return P("The vote was tied. Nobody was ejected.", "Bỏ phiếu hoà. Không ai bị loại."); } }
+        public static string SabNoticeLeft(string name) { return P(name + " left the game.", name + " đã rời ván."); }
+        public static string SabNoticeLobbyJoined(string name) { return P(name + " joined the lobby.", name + " đã vào phòng chờ."); }
+        public static string SabNoticeLobbyLeft(string name) { return P(name + " left the lobby.", name + " đã rời phòng chờ."); }
+        public static string SabNoticeMorePlayers { get { return P("Sabotage needs at least 3 players.", "Sabotage cần ít nhất 3 người chơi."); } }
+        public static string SabNoticeLobbyFull { get { return P("The lobby is full.", "Phòng chờ đã đầy."); } }
+        public static string SabNoticeHostLeft { get { return P("The host left the game.", "Chủ phòng đã rời ván."); } }
+        public static string SabNoticeHostClosed { get { return P("The host closed the match.", "Chủ phòng đã đóng ván."); } }
+        public static string SabNoticeRematchRequested(string name)
+        {
+            return P(name + " wants a new round. Press New round when ready.", name + " muốn chơi ván mới. Nhấn Ván mới khi sẵn sàng.");
+        }
+        public static string SabLeaveConfirmTitle { get { return P("Leave game", "Rời ván"); } }
+        public static string SabLeaveConfirm { get { return P("Leave this game?", "Rời khỏi ván này?"); } }
+        public static string SabEndMatchConfirm { get { return P("End the match for everyone?", "Kết thúc ván đấu cho tất cả mọi người?"); } }
+        public static string SabCancelInviteButton { get { return P("Cancel invite", "Huỷ lời mời"); } }
+        public static string SabPeerUnsupported { get { return P("This peer needs v1.7 or newer for Sabotage.", "Máy này cần bản 1.7 trở lên để chơi Sabotage."); } }
+
         // ---------------------------------------------------------------- help dialog
         public static string HelpTitle { get { return P("How to connect two PCs", "Hướng dẫn kết nối hai máy"); } }
         public static string CloseButton { get { return P("Close", "Đóng"); } }
@@ -618,7 +802,7 @@ namespace BluetoothChat
                     "2. Pair the two PCs once: select the other PC in \"Bluetooth devices\" and click \"Pair Selected\", or pair them in Windows Settings.\n\n" +
                     "3. On one PC click \"Listen\". On the other PC select the first PC and click \"Connect\", or use \"Join by MAC…\" with the other PC's MAC address (shown in the bar under the buttons).\n\n" +
                     "4. To try the app on a single PC, click \"Add Demo Peer\".\n\n" +
-                    "5. Click \"Games\" to play Chess, Caro or Tag with a connected peer over Bluetooth — no Wi-Fi or internet is needed. You can also play against the Demo Peer.\n\n" +
+                    "5. Click \"Games\" to play Chess, Caro, Tag or Sabotage with a connected peer. Sabotage is a hidden-role game for 3–6 players; invite players into the lobby and the host starts the round. With the Demo Peer, Sabotage fills the lobby with bots so you can try it alone.\n\n" +
                     "6. Updates: on startup Bluetooth Chat checks GitHub Releases for a newer version, downloads it in the background and asks before restarting to install it. Click the version label (bottom right of the top bar) to check for updates at any time.\n\n" +
                     "Messages in \"Public Room\" reach every connected peer. Click a peer in \"Rooms & peers\" for a private chat.\n\n" +
                     "Tips: Enter sends a message, Shift+Enter adds a new line. Drag a file (up to 10 MB) onto the window to send it. Use the EN / VI button to switch between English and Tiếng Việt.",
@@ -626,7 +810,7 @@ namespace BluetoothChat
                     "2. Ghép đôi hai máy một lần: chọn máy kia trong \"Thiết bị Bluetooth\" rồi nhấn \"Ghép đôi\", hoặc ghép đôi trong Cài đặt Windows.\n\n" +
                     "3. Trên một máy nhấn \"Lắng nghe\". Trên máy còn lại chọn máy đầu và nhấn \"Kết nối\", hoặc dùng \"Kết nối bằng MAC…\" với địa chỉ MAC của máy kia (hiển thị trên thanh dưới các nút).\n\n" +
                     "4. Muốn dùng thử trên một máy, hãy nhấn \"Thêm máy Demo\".\n\n" +
-                    "5. Nhấn \"Trò chơi\" để chơi Cờ vua, Caro hoặc Đuổi bắt với máy đang kết nối qua Bluetooth — không cần Wi-Fi hay Internet. Bạn cũng có thể chơi với máy Demo.\n\n" +
+                    "5. Nhấn \"Trò chơi\" để chơi Cờ vua, Caro, Đuổi bắt hoặc Sabotage với máy đang kết nối. Sabotage là trò chơi ẩn vai cho 3–6 người: mời người chơi vào phòng chờ rồi chủ phòng bắt đầu. Với máy Demo, Sabotage sẽ thêm bot vào phòng để bạn chơi thử một mình.\n\n" +
                     "6. Cập nhật: khi khởi động, Bluetooth Chat kiểm tra GitHub Releases để tìm bản mới, tải về ở nền và hỏi trước khi khởi động lại để cài đặt. Nhấn vào nhãn phiên bản (góc dưới bên phải thanh trên) để kiểm tra cập nhật bất cứ lúc nào.\n\n" +
                     "Tin nhắn trong \"Phòng chung\" đến mọi máy đang kết nối. Nhấn vào một máy trong \"Phòng & máy\" để trò chuyện riêng.\n\n" +
                     "Mẹo: Enter để gửi tin nhắn, Shift+Enter để xuống dòng. Kéo thả tệp (tối đa 10 MB) vào cửa sổ để gửi. Dùng nút EN / VI để chuyển giữa English và Tiếng Việt.");

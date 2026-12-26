@@ -45,7 +45,7 @@ namespace BluetoothChat.Forms
                 ButtonStyle = ModernButtonStyle.Primary,
                 Dock = DockStyle.Right,
                 Width = 108,
-                CornerRadius = 9,
+                CornerRadius = 6,
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point)
             };
             close.Click += (s, e) => Close();

@@ -10,7 +10,7 @@ namespace BluetoothChat.Controls
     {
         private Color _fillColor = Theme.Surface;
         private Color _borderColor = Theme.Border;
-        private int _cornerRadius = 14;
+        private int _cornerRadius = 10;
         private bool _drawShadow;
 
         public Color FillColor

@@ -7,54 +7,54 @@ namespace BluetoothChat.Controls
     /// <summary>Colours, fonts and drawing helpers shared by the custom controls.</summary>
     internal static class Theme
     {
-        // Surfaces
-        public static readonly Color Bg = Color.FromArgb(10, 15, 24);            // window / sidebar backdrop
-        public static readonly Color Header = Color.FromArgb(11, 17, 28);        // top bar
-        public static readonly Color ChatBg = Color.FromArgb(13, 20, 32);        // transcript card
-        public static readonly Color Surface = Color.FromArgb(18, 27, 42);       // cards
-        public static readonly Color Surface2 = Color.FromArgb(24, 36, 55);      // raised / hover
-        public static readonly Color Surface3 = Color.FromArgb(33, 48, 72);      // active / chips
-        public static readonly Color InputBg = Color.FromArgb(14, 22, 36);
-        public static readonly Color Border = Color.FromArgb(37, 53, 78);
-        public static readonly Color BorderSoft = Color.FromArgb(27, 41, 62);
-        public static readonly Color Selection = Color.FromArgb(27, 48, 80);
+        // Calm graphite surfaces with a single muted steel-blue accent.
+        public static readonly Color Bg = Color.FromArgb(16, 18, 21);            // window / sidebar backdrop
+        public static readonly Color Header = Color.FromArgb(18, 20, 24);        // top bar
+        public static readonly Color ChatBg = Color.FromArgb(20, 23, 27);        // transcript card
+        public static readonly Color Surface = Color.FromArgb(25, 28, 33);       // cards
+        public static readonly Color Surface2 = Color.FromArgb(33, 37, 44);      // raised / hover
+        public static readonly Color Surface3 = Color.FromArgb(43, 48, 57);      // active / chips
+        public static readonly Color InputBg = Color.FromArgb(21, 24, 29);
+        public static readonly Color Border = Color.FromArgb(48, 54, 64);
+        public static readonly Color BorderSoft = Color.FromArgb(35, 40, 48);
+        public static readonly Color Selection = Color.FromArgb(45, 61, 82);
 
         // Text
-        public static readonly Color Text = Color.FromArgb(232, 239, 249);
-        public static readonly Color TextMuted = Color.FromArgb(143, 160, 184);
-        public static readonly Color TextFaint = Color.FromArgb(96, 115, 141);
-        public static readonly Color TextOnAccent = Color.FromArgb(248, 250, 255);
+        public static readonly Color Text = Color.FromArgb(228, 231, 236);
+        public static readonly Color TextMuted = Color.FromArgb(152, 160, 173);
+        public static readonly Color TextFaint = Color.FromArgb(104, 113, 127);
+        public static readonly Color TextOnAccent = Color.FromArgb(245, 247, 250);
 
         // Accents & status
-        public static readonly Color Accent = Color.FromArgb(59, 130, 246);
-        public static readonly Color AccentLight = Color.FromArgb(96, 165, 250);
-        public static readonly Color AccentDark = Color.FromArgb(37, 99, 235);
-        public static readonly Color AccentDeep = Color.FromArgb(29, 78, 216);
-        public static readonly Color AccentSoft = Color.FromArgb(22, 44, 78);
-        public static readonly Color Green = Color.FromArgb(52, 211, 153);
-        public static readonly Color GreenDeep = Color.FromArgb(22, 101, 72);
-        public static readonly Color Amber = Color.FromArgb(251, 191, 36);
-        public static readonly Color Red = Color.FromArgb(248, 113, 113);
-        public static readonly Color RedDeep = Color.FromArgb(127, 29, 29);
-        public static readonly Color LinkBlue = Color.FromArgb(125, 211, 252);
+        public static readonly Color Accent = Color.FromArgb(78, 113, 150);
+        public static readonly Color AccentLight = Color.FromArgb(143, 178, 214);
+        public static readonly Color AccentDark = Color.FromArgb(62, 94, 128);
+        public static readonly Color AccentDeep = Color.FromArgb(52, 80, 108);
+        public static readonly Color AccentSoft = Color.FromArgb(37, 51, 68);
+        public static readonly Color Green = Color.FromArgb(111, 174, 143);
+        public static readonly Color GreenDeep = Color.FromArgb(43, 97, 76);
+        public static readonly Color Amber = Color.FromArgb(201, 160, 91);
+        public static readonly Color Red = Color.FromArgb(201, 106, 106);
+        public static readonly Color RedDeep = Color.FromArgb(111, 39, 42);
+        public static readonly Color LinkBlue = Color.FromArgb(143, 178, 214);
 
         // Bubbles
-        public static readonly Color BubbleOther = Color.FromArgb(27, 40, 60);
-        public static readonly Color BubbleOtherBorder = Color.FromArgb(43, 61, 88);
-        public static readonly Color BubbleHistory = Color.FromArgb(20, 31, 47);
-        public static readonly Color BubbleOwnBorder = Color.FromArgb(96, 165, 250);
+        public static readonly Color BubbleOther = Color.FromArgb(33, 38, 46);
+        public static readonly Color BubbleOtherBorder = Color.FromArgb(49, 56, 68);
+        public static readonly Color BubbleHistory = Color.FromArgb(26, 30, 36);
+        public static readonly Color BubbleOwnBorder = Color.FromArgb(100, 138, 176);
 
         /// <summary>Avatar / sender-name colours, picked deterministically from the sender name.</summary>
         public static readonly Color[] SenderPalette =
         {
-            Color.FromArgb(245, 158, 11),   // amber
-            Color.FromArgb(52, 211, 153),   // emerald
-            Color.FromArgb(244, 114, 182),  // pink
-            Color.FromArgb(167, 139, 250),  // violet
-            Color.FromArgb(34, 211, 238),   // cyan
-            Color.FromArgb(251, 146, 60),   // orange
-            Color.FromArgb(163, 230, 53),   // lime
-            Color.FromArgb(96, 165, 250)    // sky
+            Color.FromArgb(176, 138, 78),   // amber
+            Color.FromArgb(103, 158, 128),  // green
+            Color.FromArgb(172, 123, 140),  // rose
+            Color.FromArgb(140, 126, 184),  // violet
+            Color.FromArgb(96, 155, 170),   // teal
+            Color.FromArgb(184, 126, 90),   // orange
+            Color.FromArgb(140, 155, 100),  // olive
+            Color.FromArgb(112, 143, 184)   // blue
         };
 
         public static readonly string[] Emojis =

@@ -1513,6 +1513,8 @@ namespace BluetoothChat.Forms
 
             int value = (int)Math.Round(progress.Percent * 10.0);
             progressBar.Value = Math.Max(progressBar.Minimum, Math.Min(progressBar.Maximum, value));
+            bool active = progress.Percent > 0 && progress.Percent < 100;
+            if (progressBar.Visible != active) progressBar.Visible = active;
 
             lblFile.Text = progress.Incoming
                 ? Loc.ReceivingProgress(progress.FileName, FileNames.FormatSize(progress.BytesDone),
@@ -2316,6 +2318,7 @@ namespace BluetoothChat.Forms
             _selectedFilePath = info.FullName;
             lblFile.Text = info.Name + " (" + FileNames.FormatSize(info.Length) + ")";
             progressBar.Value = 0;
+            progressBar.Visible = false;
             UpdateComposerState();
             SetStatus(Loc.AttachedFile(info.Name, FileNames.FormatSize(info.Length)));
             return true;
@@ -2337,6 +2340,7 @@ namespace BluetoothChat.Forms
             if (_selectedFilePath != null) return;
             lblFile.Text = Loc.NoFileHint;
             progressBar.Value = 0;
+            progressBar.Visible = false;
         }
 
         private void ClearAttachment()
@@ -2344,6 +2348,7 @@ namespace BluetoothChat.Forms
             _selectedFilePath = null;
             lblFile.Text = Loc.NoFileHint;
             progressBar.Value = 0;
+            progressBar.Visible = false;
             UpdateComposerState();
         }
 

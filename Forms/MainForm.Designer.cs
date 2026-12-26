@@ -131,7 +131,7 @@ namespace BluetoothChat.Forms
 
             this.nickShell.Location = new Point(766, 14);
             this.nickShell.Size = new Size(164, 38);
-            this.nickShell.CornerRadius = 10;
+            this.nickShell.CornerRadius = 7;
             this.nickShell.FillColor = Theme.InputBg;
             this.nickShell.BorderColor = Theme.Border;
             this.nickShell.Padding = new Padding(10, 0, 10, 0);
@@ -153,7 +153,7 @@ namespace BluetoothChat.Forms
             this.btnSound.AccessibleName = "Toggle message sounds";
             this.btnSound.IconKind = ButtonIcon.Bell;
             this.btnSound.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnSound.CornerRadius = 10;
+            this.btnSound.CornerRadius = 7;
             this.btnSound.TabStop = false;
 
             this.btnLanguage.Location = new Point(1076, 15);
@@ -161,7 +161,7 @@ namespace BluetoothChat.Forms
             this.btnLanguage.Text = "EN";
             this.btnLanguage.AccessibleName = "Switch language";
             this.btnLanguage.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnLanguage.CornerRadius = 10;
+            this.btnLanguage.CornerRadius = 7;
             this.btnLanguage.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
             this.btnLanguage.TabStop = false;
 
@@ -170,7 +170,7 @@ namespace BluetoothChat.Forms
             this.btnHelp.Text = "Help";
             this.btnHelp.AccessibleName = "Help";
             this.btnHelp.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnHelp.CornerRadius = 10;
+            this.btnHelp.CornerRadius = 7;
             this.btnHelp.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
             this.btnHelp.TabStop = false;
 
@@ -208,7 +208,7 @@ namespace BluetoothChat.Forms
             this.lblVersion.AutoSize = false;
             this.lblVersion.Location = new Point(1020, 66);
             this.lblVersion.Size = new Size(142, 34);
-            this.lblVersion.Text = "v1.6  ·  .NET 8";
+            this.lblVersion.Text = "v1.7  ·  .NET 8";
             this.lblVersion.ForeColor = Theme.TextFaint;
             this.lblVersion.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
             this.lblVersion.TextAlign = ContentAlignment.MiddleRight;
@@ -400,7 +400,7 @@ namespace BluetoothChat.Forms
             this.rightPanel.Padding = new Padding(6, 10, 12, 12);
 
             this.chatCard.Dock = DockStyle.Fill;
-            this.chatCard.CornerRadius = 16;
+            this.chatCard.CornerRadius = 10;
             this.chatCard.FillColor = Theme.ChatBg;
             this.chatCard.BorderColor = Theme.Border;
             this.chatCard.Padding = new Padding(1);
@@ -466,7 +466,7 @@ namespace BluetoothChat.Forms
 
             this.filePanel.Dock = DockStyle.Top;
             this.filePanel.Height = 42;
-            this.filePanel.CornerRadius = 11;
+            this.filePanel.CornerRadius = 8;
             this.filePanel.FillColor = Theme.Surface;
             this.filePanel.BorderColor = Theme.BorderSoft;
             this.filePanel.Padding = new Padding(0);
@@ -499,6 +499,7 @@ namespace BluetoothChat.Forms
             this.progressBar.Minimum = 0;
             this.progressBar.Maximum = 1000;
             this.progressBar.Value = 0;
+            this.progressBar.Visible = false;
 
             this.filePanel.Controls.Add(this.btnSelectFile);
             this.filePanel.Controls.Add(this.btnSendFile);
@@ -510,7 +511,7 @@ namespace BluetoothChat.Forms
             this.composerGap.BackColor = Theme.ChatBg;
 
             this.inputShell.Dock = DockStyle.Fill;
-            this.inputShell.CornerRadius = 12;
+            this.inputShell.CornerRadius = 8;
             this.inputShell.FillColor = Theme.InputBg;
             this.inputShell.BorderColor = Theme.Border;
             this.inputShell.Padding = new Padding(0);
@@ -531,14 +532,14 @@ namespace BluetoothChat.Forms
             this.btnEmoji.AccessibleName = "Insert emoji";
             this.btnEmoji.IconKind = ButtonIcon.Smiley;
             this.btnEmoji.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnEmoji.CornerRadius = 10;
+            this.btnEmoji.CornerRadius = 7;
             this.btnEmoji.TabStop = false;
 
             this.btnSend.Location = new Point(584, 11);
             this.btnSend.Size = new Size(88, 36);
             this.btnSend.Text = "Send";
             this.btnSend.ButtonStyle = ModernButtonStyle.Primary;
-            this.btnSend.CornerRadius = 10;
+            this.btnSend.CornerRadius = 7;
 
             this.inputShell.Controls.Add(this.txtInput);
             this.inputShell.Controls.Add(this.btnEmoji);

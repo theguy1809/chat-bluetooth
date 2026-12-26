@@ -117,19 +117,19 @@ namespace BluetoothChat.Controls
             switch (ButtonStyle)
             {
                 case ModernButtonStyle.Primary:
-                    fill = _pressed ? Theme.AccentDeep : (_hover ? Color.FromArgb(70, 143, 255) : Theme.Accent);
-                    border = _pressed ? Theme.AccentDeep : Theme.AccentLight;
+                    fill = _pressed ? Theme.AccentDeep : (_hover ? Color.FromArgb(91, 128, 168) : Theme.Accent);
+                    border = _pressed ? Theme.AccentDeep : (_hover ? Theme.AccentLight : Theme.AccentDark);
                     text = Theme.TextOnAccent;
                     break;
                 case ModernButtonStyle.Success:
-                    fill = _pressed ? Color.FromArgb(15, 118, 86) : (_hover ? Color.FromArgb(30, 170, 120) : Color.FromArgb(20, 140, 100));
-                    border = Color.FromArgb(52, 211, 153);
+                    fill = _pressed ? Color.FromArgb(48, 96, 75) : (_hover ? Color.FromArgb(72, 134, 105) : Color.FromArgb(61, 118, 92));
+                    border = Color.FromArgb(111, 174, 143);
                     text = Theme.TextOnAccent;
                     break;
                 case ModernButtonStyle.Danger:
-                    fill = _pressed ? Color.FromArgb(127, 29, 29) : (_hover ? Color.FromArgb(120, 38, 46) : Color.FromArgb(74, 30, 40));
-                    border = _hover ? Theme.Red : Color.FromArgb(110, 48, 60);
-                    text = Color.FromArgb(254, 202, 202);
+                    fill = _pressed ? Color.FromArgb(58, 30, 33) : (_hover ? Color.FromArgb(94, 48, 52) : Color.FromArgb(76, 39, 42));
+                    border = _hover ? Theme.Red : Color.FromArgb(94, 54, 58);
+                    text = Color.FromArgb(238, 205, 205);
                     break;
                 case ModernButtonStyle.Ghost:
                     fill = _pressed ? Theme.Surface3 : (_hover ? Theme.Surface2 : surface);
@@ -139,7 +139,7 @@ namespace BluetoothChat.Controls
                     break;
                 default:
                     fill = _pressed ? Theme.Surface3 : (_hover ? Theme.Surface3 : Theme.Surface2);
-                    border = _hover ? Color.FromArgb(64, 88, 124) : Theme.Border;
+                    border = _hover ? Color.FromArgb(82, 93, 109) : Theme.Border;
                     text = Theme.Text;
                     break;
             }
@@ -155,9 +155,7 @@ namespace BluetoothChat.Controls
                 }
                 else
                 {
-                    fill = ButtonStyle == ModernButtonStyle.Primary || ButtonStyle == ModernButtonStyle.Success
-                        ? Theme.Surface2
-                        : Color.FromArgb(18, 28, 44);
+                    fill = Theme.Surface;
                     border = Theme.BorderSoft;
                     text = Theme.TextFaint;
                     hasBorder = true;

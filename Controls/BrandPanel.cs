@@ -31,39 +31,29 @@ namespace BluetoothChat.Controls
             float top = (Height - size) / 2f;
             var logo = new RectangleF(0, top, size, size);
 
-            using (GraphicsPath bg = Theme.RoundRect(logo, 11f * scale))
-            using (var brush = new LinearGradientBrush(
-                       new PointF(logo.Left, logo.Top), new PointF(logo.Right, logo.Bottom),
-                       Color.FromArgb(96, 165, 250), Color.FromArgb(37, 99, 235)))
+            using (GraphicsPath bg = Theme.RoundRect(logo, 8f * scale))
+            using (var brush = new SolidBrush(Theme.Accent))
             {
                 g.FillPath(brush, bg);
             }
 
-            // White chat bubble with a small tail.
-            float bw = 21f * scale;
-            float bh = 15f * scale;
+            // Simple white speech bubble, no dots or shine.
+            float bw = 20f * scale;
+            float bh = 14f * scale;
             float bx = logo.X + (size - bw) / 2f;
-            float by = logo.Y + (size - bh) / 2f - 1.2f * scale;
+            float by = logo.Y + (size - bh) / 2f - 1f * scale;
             var bubble = new RectangleF(bx, by, bw, bh);
-            using (GraphicsPath bp = Theme.RoundRect(bubble, 5f * scale))
+            using (GraphicsPath bp = Theme.RoundRect(bubble, 4f * scale))
             using (var white = new SolidBrush(Color.White))
             {
                 g.FillPath(white, bp);
                 var tail = new[]
                 {
-                    new PointF(bx + 5.5f * scale, by + bh - 1f),
-                    new PointF(bx + 4.5f * scale, by + bh + 4.2f * scale),
-                    new PointF(bx + 11.5f * scale, by + bh - 1f)
+                    new PointF(bx + 5f * scale, by + bh - 1f),
+                    new PointF(bx + 4.5f * scale, by + bh + 4f * scale),
+                    new PointF(bx + 11f * scale, by + bh - 1f)
                 };
                 g.FillPolygon(white, tail);
-            }
-            using (var dot = new SolidBrush(Color.FromArgb(37, 99, 235)))
-            {
-                float d = 3f * scale;
-                for (int i = 0; i < 3; i++)
-                {
-                    g.FillEllipse(dot, bx + (6.2f + i * 4.4f) * scale - d / 2f, by + bh / 2f - d / 2f, d, d);
-                }
             }
 
             float textLeft = 48f * scale;

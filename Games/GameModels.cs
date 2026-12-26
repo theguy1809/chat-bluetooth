@@ -7,7 +7,8 @@ namespace BluetoothChat
     {
         Chess,
         Caro,
-        Tag
+        Tag,
+        Sabotage
     }
 
     public static class GameKinds
@@ -19,6 +20,7 @@ namespace BluetoothChat
                 case GameKind.Chess: return "chess";
                 case GameKind.Caro: return "caro";
                 case GameKind.Tag: return "tag";
+                case GameKind.Sabotage: return "sabotage";
             }
             return "chess";
         }
@@ -32,6 +34,7 @@ namespace BluetoothChat
                 case "chess": kind = GameKind.Chess; return true;
                 case "caro": kind = GameKind.Caro; return true;
                 case "tag": kind = GameKind.Tag; return true;
+                case "sabotage": kind = GameKind.Sabotage; return true;
             }
             return false;
         }
@@ -42,7 +45,8 @@ namespace BluetoothChat
             {
                 case GameKind.Chess: return new ChessGame();
                 case GameKind.Caro: return new CaroGame();
-                default: return new TagGame();
+                case GameKind.Tag: return new TagGame();
+                default: return null;
             }
         }
     }
@@ -69,6 +73,9 @@ namespace BluetoothChat
         public const string Rematch = "rematch";
         public const string RematchRequest = "rematch-req";
         public const string Cancel = "cancel";
+        public const string SabState = "sab-state";
+        public const string SabAction = "sab-act";
+        public const string SabEnd = "sab-end";
     }
 
     /// <summary>
@@ -101,6 +108,9 @@ namespace BluetoothChat
         [JsonProperty("note")]
         public string Note { get; set; }
 
+        [JsonProperty("data")]
+        public string Data { get; set; }
+
         public string ToJson()
         {
             return JsonConvert.SerializeObject(this, SerializerSettings);
@@ -118,6 +128,7 @@ namespace BluetoothChat
                 if (message.Move != null) message.Move = message.Move.Trim();
                 if (message.From != null && message.From.Length > 80) message.From = message.From.Substring(0, 80);
                 if (message.Note != null && message.Note.Length > 120) message.Note = message.Note.Substring(0, 120);
+                if (message.Data != null && message.Data.Length > 3900) message.Data = null;
                 return message;
             }
             catch

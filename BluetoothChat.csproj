@@ -9,9 +9,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>BluetoothChat</RootNamespace>
     <AssemblyName>BluetoothChat</AssemblyName>
-    <Version>1.6</Version>
-    <AssemblyVersion>1.6.0.0</AssemblyVersion>
-    <FileVersion>1.6.0.0</FileVersion>
+    <Version>1.7</Version>
+    <AssemblyVersion>1.7.0.0</AssemblyVersion>
+    <FileVersion>1.7.0.0</FileVersion>
     <Product>Bluetooth Chat</Product>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
