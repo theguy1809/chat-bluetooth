@@ -94,16 +94,16 @@ namespace BluetoothChat.Controls
         private readonly HashSet<string> _thumbLoading = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _thumbFailed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        private readonly Font _textFont = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point);
-        private readonly Font _boldFont = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _metaBoldFont = new Font("Segoe UI", 8.25F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _metaFont = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
-        private readonly Font _smallFont = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
-        private readonly Font _actionFont = new Font("Segoe UI", 8.25F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _extFont = new Font("Segoe UI", 7.25F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _avatarFont = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _emptyTitleFont = new Font("Segoe UI", 13.5F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _emptySubFont = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+        private readonly Font _textFont = Theme.Ui(9.75F, FontStyle.Regular);
+        private readonly Font _boldFont = Theme.Ui(9.5F, FontStyle.Bold);
+        private readonly Font _metaBoldFont = Theme.Ui(8.25F, FontStyle.Bold);
+        private readonly Font _metaFont = Theme.Ui(8.25F, FontStyle.Regular);
+        private readonly Font _smallFont = Theme.Ui(8.25F, FontStyle.Regular);
+        private readonly Font _actionFont = Theme.Ui(8.25F, FontStyle.Bold);
+        private readonly Font _extFont = Theme.Ui(7.25F, FontStyle.Bold);
+        private readonly Font _avatarFont = Theme.Ui(8.5F, FontStyle.Bold);
+        private readonly Font _emptyTitleFont = Theme.Ui(15F, FontStyle.Bold);
+        private readonly Font _emptySubFont = Theme.Ui(9.25F, FontStyle.Regular);
 
         private int _scroll;
         private int _contentHeight;
@@ -169,15 +169,15 @@ namespace BluetoothChat.Controls
                 case ".tif":
                 case ".tiff":
                 case ".webp":
-                    return Color.FromArgb(66, 124, 118);   // teal - image
+                    return Color.FromArgb(236, 236, 236);  // silver - image
                 case ".pdf":
-                    return Color.FromArgb(168, 72, 82);    // red - PDF
+                    return Color.FromArgb(184, 184, 184);  // grey - PDF
                 case ".zip":
                 case ".rar":
                 case ".7z":
                 case ".tar":
                 case ".gz":
-                    return Color.FromArgb(166, 122, 58);   // amber - archive
+                    return Color.FromArgb(208, 208, 208);  // light grey - archive
                 case ".txt":
                 case ".md":
                 case ".csv":
@@ -190,22 +190,22 @@ namespace BluetoothChat.Controls
                 case ".log":
                 case ".json":
                 case ".xml":
-                    return Color.FromArgb(78, 113, 150);   // blue - document
+                    return Color.FromArgb(246, 246, 246);  // white - document
                 case ".mp3":
                 case ".wav":
                 case ".mp4":
                 case ".mov":
                 case ".avi":
                 case ".mkv":
-                    return Color.FromArgb(118, 96, 168);   // violet - media
+                    return Color.FromArgb(166, 166, 166);  // mid grey - media
                 case ".exe":
                 case ".msi":
                 case ".bat":
                 case ".cmd":
                 case ".ps1":
-                    return Color.FromArgb(100, 110, 128);  // slate - program/script
+                    return Color.FromArgb(132, 132, 132);  // dark grey - program/script
                 default:
-                    return Color.FromArgb(78, 110, 146);
+                    return Color.FromArgb(222, 222, 222);
             }
         }
 
@@ -908,7 +908,7 @@ namespace BluetoothChat.Controls
             }
 
             string initials = Initials(li.Message.Sender);
-            Color textColor = li.Own ? Theme.TextOnAccent : Color.FromArgb(10, 18, 30);
+            Color textColor = li.Own ? Theme.TextOnAccent : Theme.ContrastText(senderColor);
             TextRenderer.DrawText(g, initials, _avatarFont, Rectangle.Round(r), textColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
@@ -918,13 +918,13 @@ namespace BluetoothChat.Controls
         {
             bool own = li.Own;
             bool history = li.IsHistory;
-            float radius = S(14);
+            float radius = S(18);
             RectangleF bubble = Shift(li.BubbleRect, oy);
 
             // soft shadow
             var shadow = new RectangleF(bubble.X, bubble.Y + S(2), bubble.Width, bubble.Height);
             using (GraphicsPath sp = Theme.BubblePath(shadow, radius, own))
-            using (var sb = new SolidBrush(Color.FromArgb(48, 0, 0, 0))) g.FillPath(sb, sp);
+            using (var sb = new SolidBrush(Color.FromArgb(64, 0, 0, 0))) g.FillPath(sb, sp);
 
             using (GraphicsPath path = Theme.BubblePath(bubble, radius, own))
             {
@@ -943,7 +943,7 @@ namespace BluetoothChat.Controls
             }
 
             Color textColor = own ? Theme.TextOnAccent : (history ? Theme.TextMuted : Theme.Text);
-            Color linkColor = own ? Color.FromArgb(222, 234, 246) : Theme.LinkBlue;
+            Color linkColor = own ? Theme.TextOnAccent : Theme.LinkBlue;
             PaintRichLines(g, li, oy, textColor, linkColor);
         }
 
@@ -1007,12 +1007,13 @@ namespace BluetoothChat.Controls
             ChatMessage m = li.Message;
             bool own = li.Own;
             bool failed = m.FileState == FileDeliveryState.Failed;
-            float radius = S(14);
+            bool lightBubble = own && !failed;
+            float radius = S(18);
             RectangleF bubble = Shift(li.BubbleRect, oy);
 
             var shadow = new RectangleF(bubble.X, bubble.Y + S(2), bubble.Width, bubble.Height);
             using (GraphicsPath sp = Theme.BubblePath(shadow, radius, own))
-            using (var sb = new SolidBrush(Color.FromArgb(48, 0, 0, 0))) g.FillPath(sb, sp);
+            using (var sb = new SolidBrush(Color.FromArgb(64, 0, 0, 0))) g.FillPath(sb, sp);
 
             using (GraphicsPath path = Theme.BubblePath(bubble, radius, own))
             {
@@ -1020,19 +1021,19 @@ namespace BluetoothChat.Controls
                 {
                     if (failed)
                     {
-                        using (var brush = new SolidBrush(Color.FromArgb(92, 38, 50))) g.FillPath(brush, path);
-                        using (var pen = new Pen(Color.FromArgb(185, 76, 92), Math.Max(1f, _scale))) g.DrawPath(pen, path);
+                        using (var brush = new SolidBrush(Theme.Surface2)) g.FillPath(brush, path);
+                        using (var pen = new Pen(Color.FromArgb(158, 158, 158), Math.Max(1f, _scale))) g.DrawPath(pen, path);
                     }
                     else
                     {
                         using (var brush = new SolidBrush(Theme.Accent)) g.FillPath(brush, path);
-                        using (var pen = new Pen(Theme.AccentDark, Math.Max(1f, _scale))) g.DrawPath(pen, path);
+                        using (var pen = new Pen(Theme.Accent, Math.Max(1f, _scale))) g.DrawPath(pen, path);
                     }
                 }
                 else
                 {
-                    Color fill = failed ? Color.FromArgb(48, 26, 35) : Theme.BubbleOther;
-                    Color border = failed ? Color.FromArgb(120, 58, 72) : Theme.BubbleOtherBorder;
+                    Color fill = failed ? Theme.Surface2 : Theme.BubbleOther;
+                    Color border = failed ? Color.FromArgb(116, 116, 116) : Theme.BubbleOtherBorder;
                     using (var brush = new SolidBrush(fill)) g.FillPath(brush, path);
                     using (var pen = new Pen(border, Math.Max(1f, _scale))) g.DrawPath(pen, path);
                 }
@@ -1045,7 +1046,7 @@ namespace BluetoothChat.Controls
                 {
                     GraphicsState state = g.Save();
                     g.SetClip(clip, CombineMode.Replace);
-                    using (var dark = new SolidBrush(Color.FromArgb(9, 15, 26))) g.FillRectangle(dark, tr);
+                    using (var dark = new SolidBrush(Color.FromArgb(10, 10, 10))) g.FillRectangle(dark, tr);
                     if (li.ThumbImage != null)
                     {
                         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -1060,27 +1061,27 @@ namespace BluetoothChat.Controls
                     g.Restore(state);
                 }
                 using (GraphicsPath border = Theme.RoundRect(tr, S(9)))
-                using (var pen = new Pen(Color.FromArgb(60, 255, 255, 255), Math.Max(1f, _scale))) g.DrawPath(pen, border);
+                using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), Math.Max(1f, _scale))) g.DrawPath(pen, border);
             }
 
             // Extension badge
             RectangleF br = Shift(li.BadgeRect, oy);
             using (GraphicsPath bp = Theme.RoundRect(br, S(10)))
             using (var brush = new SolidBrush(li.ExtColor)) g.FillPath(brush, bp);
-            TextRenderer.DrawText(g, li.ExtLabel, _extFont, Rectangle.Round(br), Color.White,
+            TextRenderer.DrawText(g, li.ExtLabel, _extFont, Rectangle.Round(br), Theme.ContrastText(li.ExtColor),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
 
             // File name
             RectangleF nr = Shift(li.NameRect, oy);
-            TextRenderer.DrawText(g, li.FileName, _boldFont, Rectangle.Round(nr), own ? Theme.TextOnAccent : Theme.Text,
+            TextRenderer.DrawText(g, li.FileName, _boldFont, Rectangle.Round(nr), lightBubble ? Theme.TextOnAccent : Theme.Text,
                 TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl);
 
             // State line
             RectangleF mr = Shift(li.FileMetaRect, oy);
             Color stateColor = failed
-                ? Color.FromArgb(254, 202, 202)
-                : own ? Color.FromArgb(219, 234, 254) : Theme.TextMuted;
+                ? Theme.Text
+                : lightBubble ? Theme.TextOnAccent : Theme.TextMuted;
             TextRenderer.DrawText(g, BuildFileStateLine(m, li.FileExists), _smallFont, Rectangle.Round(mr), stateColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
@@ -1092,18 +1093,27 @@ namespace BluetoothChat.Controls
                 bool retry = action.Kind == HitKind.FileRetry;
                 using (GraphicsPath ap = Theme.RoundRect(ar, ar.Height / 2f))
                 {
-                    Color fill = retry
-                        ? Color.FromArgb(70, 251, 191, 36)
-                        : own ? Color.FromArgb(54, 255, 255, 255) : Theme.Surface3;
-                    Color edge = retry
-                        ? Color.FromArgb(175, 251, 191, 36)
-                        : own ? Color.FromArgb(70, 255, 255, 255) : Theme.Border;
+                    Color fill;
+                    Color edge;
+                    if (lightBubble)
+                    {
+                        fill = retry ? Color.FromArgb(46, 0, 0, 0) : Color.FromArgb(26, 0, 0, 0);
+                        edge = Color.FromArgb(76, 0, 0, 0);
+                    }
+                    else if (retry)
+                    {
+                        fill = Theme.Surface3;
+                        edge = Theme.AccentLight;
+                    }
+                    else
+                    {
+                        fill = Theme.Surface3;
+                        edge = Theme.Border;
+                    }
                     using (var brush = new SolidBrush(fill)) g.FillPath(brush, ap);
                     using (var pen = new Pen(edge, Math.Max(1f, _scale))) g.DrawPath(pen, ap);
                 }
-                Color actionText = retry
-                    ? Color.FromArgb(254, 243, 199)
-                    : own ? Theme.TextOnAccent : Color.FromArgb(191, 219, 254);
+                Color actionText = lightBubble ? Theme.TextOnAccent : Theme.Text;
                 TextRenderer.DrawText(g, action.Label, _actionFont, Rectangle.Round(ar), actionText,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                     TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
@@ -1132,9 +1142,9 @@ namespace BluetoothChat.Controls
         {
             RectangleF pill = Shift(li.BubbleRect, oy);
             bool error = li.IsError;
-            Color fill = error ? Color.FromArgb(43, 24, 27) : Theme.Surface;
-            Color border = error ? Color.FromArgb(107, 48, 52) : Theme.BorderSoft;
-            Color textColor = error ? Color.FromArgb(214, 150, 150) : Theme.TextMuted;
+            Color fill = error ? Theme.Surface2 : Theme.Surface;
+            Color border = error ? Color.FromArgb(96, 96, 96) : Theme.BorderSoft;
+            Color textColor = error ? Theme.Text : Theme.TextMuted;
             float radius = Math.Min(pill.Height / 2f, S(12));
 
             using (GraphicsPath path = Theme.RoundRect(pill, radius))
@@ -1226,7 +1236,7 @@ namespace BluetoothChat.Controls
 
             RectangleF thumb = ScrollThumbRect();
             using (GraphicsPath sp = Theme.RoundRect(thumb, S(3)))
-            using (var sb = new SolidBrush(_draggingScroll || _hoverScroll ? Theme.AccentLight : Color.FromArgb(82, 94, 110)))
+            using (var sb = new SolidBrush(_draggingScroll || _hoverScroll ? Theme.AccentLight : Color.FromArgb(104, 104, 104)))
                 g.FillPath(sb, sp);
         }
 

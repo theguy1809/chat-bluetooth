@@ -12,25 +12,26 @@ namespace BluetoothChat.Controls
     /// </summary>
     public sealed class SabotageBoard : Control
     {
+        // Eight distinct greyscale tones with adaptive black/white initials.
         public static readonly Color[] PlayerColors =
         {
-            Color.FromArgb(208, 92, 92),    // red
-            Color.FromArgb(78, 143, 192),   // blue
-            Color.FromArgb(92, 172, 124),   // green
-            Color.FromArgb(216, 170, 76),   // amber
-            Color.FromArgb(164, 118, 202),  // violet
-            Color.FromArgb(78, 168, 176),   // teal
-            Color.FromArgb(206, 126, 84),   // orange
-            Color.FromArgb(202, 112, 146)   // pink
+            Color.FromArgb(244, 244, 244),  // white
+            Color.FromArgb(176, 176, 176),  // light grey
+            Color.FromArgb(84, 84, 84),     // charcoal
+            Color.FromArgb(216, 216, 216),  // silver
+            Color.FromArgb(132, 132, 132),  // mid grey
+            Color.FromArgb(52, 52, 52),     // near black
+            Color.FromArgb(200, 200, 200),  // ash
+            Color.FromArgb(108, 108, 108)   // slate grey
         };
 
-        // Task terminal colours: red, blue, green, amber. Each also has a distinct shape.
+        // Task terminals: dark greyscale tiles; each also carries a distinct glyph shape.
         private static readonly Color[] TaskColors =
         {
-            Color.FromArgb(190, 76, 76),
-            Color.FromArgb(66, 126, 174),
-            Color.FromArgb(72, 148, 104),
-            Color.FromArgb(202, 152, 58)
+            Color.FromArgb(48, 48, 48),
+            Color.FromArgb(82, 82, 82),
+            Color.FromArgb(62, 62, 62),
+            Color.FromArgb(104, 104, 104)
         };
 
         private readonly Font _titleFont = Theme.Ui(11.5f, FontStyle.Bold);
@@ -156,8 +157,7 @@ namespace BluetoothChat.Controls
 
         private static Color ContrastText(Color color)
         {
-            int luminance = (color.R * 299 + color.G * 587 + color.B * 114) / 1000;
-            return luminance >= 150 ? Color.FromArgb(18, 22, 24) : Color.White;
+            return Theme.ContrastText(color);
         }
 
         private static Color PlayerColor(int index)
@@ -314,7 +314,7 @@ namespace BluetoothChat.Controls
 
             float scale = Sc();
             var card = new RectangleF(0.5f, 0.5f, Math.Max(0f, Width - 1f), Math.Max(0f, Height - 1f));
-            using (GraphicsPath path = Theme.RoundRect(card, 12f * scale))
+            using (GraphicsPath path = Theme.RoundRect(card, 20f * scale))
             {
                 using (var brush = new SolidBrush(Theme.Surface)) g.FillPath(brush, path);
                 using (var pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, path);
@@ -357,16 +357,20 @@ namespace BluetoothChat.Controls
             {
                 string roleName = _snap.IsSaboteur ? Loc.SabRoleSaboteur : Loc.SabRoleCrew;
                 string roleLabel = Loc.SabYouAre(roleName);
-                Color roleColor = _snap.IsSaboteur ? Theme.Red : Theme.Green;
+                // Monochrome hierarchy: the saboteur role is a solid white pill, crew is outlined.
+                bool saboteur = _snap.IsSaboteur;
+                Color roleFill = saboteur ? Theme.Accent : Theme.Surface2;
+                Color roleEdge = saboteur ? Theme.Accent : Theme.Border;
+                Color roleColor = saboteur ? Theme.TextOnAccent : Theme.Text;
                 Size roleText = TextRenderer.MeasureText(g, roleLabel, _smallBoldFont,
                     new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
-                float pillW = roleText.Width + S(22);
+                float pillW = roleText.Width + S(24);
                 float pillH = S(22);
                 var pill = new RectangleF(card.Left + (card.Width - pillW) / 2f, card.Top + S(8), pillW, pillH);
                 using (GraphicsPath pillPath = Theme.RoundRect(pill, pillH / 2f))
                 {
-                    using (var b = new SolidBrush(Theme.Surface2)) g.FillPath(b, pillPath);
-                    using (var pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, pillPath);
+                    using (var b = new SolidBrush(roleFill)) g.FillPath(b, pillPath);
+                    using (var pen = new Pen(roleEdge, 1f)) g.DrawPath(pen, pillPath);
                 }
                 TextRenderer.DrawText(g, roleLabel, _smallBoldFont, Rectangle.Round(pill), roleColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
@@ -467,8 +471,8 @@ namespace BluetoothChat.Controls
                 }
             }
 
-            using (var bodyMark = new SolidBrush(Theme.Red))
-            using (var whitePen = new Pen(Color.White, Math.Max(1.2f, 1.6f * scale)))
+            using (var bodyMark = new SolidBrush(Theme.Accent))
+            using (var whitePen = new Pen(Theme.TextOnAccent, Math.Max(1.2f, 1.6f * scale)))
             {
                 for (int r = 0; r < SabotageRules.RoomCount; r++)
                 {
@@ -480,7 +484,7 @@ namespace BluetoothChat.Controls
 
                     Color fill = myRoomHere ? Theme.AccentSoft : (hoverRoom ? Theme.Surface3 : Theme.Surface2);
                     Color border = myRoomHere ? Theme.AccentLight : (hoverRoom ? Theme.Accent : Theme.Border);
-                    using (GraphicsPath path = Theme.RoundRect(rect, 10f * scale))
+                    using (GraphicsPath path = Theme.RoundRect(rect, 12f * scale))
                     {
                         using (var b = new SolidBrush(fill)) g.FillPath(b, path);
                         using (var pen = new Pen(border, myRoomHere || hoverRoom ? Math.Max(1.5f, 1.8f * scale) : 1f)) g.DrawPath(pen, path);
@@ -623,7 +627,7 @@ namespace BluetoothChat.Controls
                     {
                         SabPlayerView p = _snap.Players[i];
                         bool you = p.Id == _snap.You;
-                        using (GraphicsPath path = Theme.RoundRect(cell, 10f * scale))
+                        using (GraphicsPath path = Theme.RoundRect(cell, 14f * scale))
                         {
                             using (var b = new SolidBrush(you ? Theme.AccentSoft : Theme.Surface2)) g.FillPath(b, path);
                             using (var pen = new Pen(you ? Theme.AccentLight : Theme.Border, you ? Math.Max(1.4f, 1.6f * scale) : 1f)) g.DrawPath(pen, path);
@@ -656,7 +660,7 @@ namespace BluetoothChat.Controls
                     }
                     else
                     {
-                        using (GraphicsPath path = Theme.RoundRect(cell, 10f * scale)) g.DrawPath(dash, path);
+                        using (GraphicsPath path = Theme.RoundRect(cell, 14f * scale)) g.DrawPath(dash, path);
                         TextRenderer.DrawText(g, Loc.SabOpenSlot, _smallFont, Rectangle.Round(cell), Theme.TextFaint,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                     }
@@ -683,7 +687,7 @@ namespace BluetoothChat.Controls
             int seconds = (int)Math.Ceiling(remaining / 1000.0);
             var timeRect = new Rectangle((int)card.Right - pad - S(78), (int)card.Top + S(12), S(78), S(26));
             TextRenderer.DrawText(g, Loc.SabMeetingTime(Math.Max(0, seconds)), _titleFont, timeRect,
-                seconds <= 10 ? Theme.Red : Theme.AccentLight,
+                seconds <= 10 ? Theme.Accent : Theme.TextMuted,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
 
             SabMeetingView meeting = _snap.Meeting;
@@ -729,7 +733,7 @@ namespace BluetoothChat.Controls
                     bool hover = clickable && string.Equals(_hoverKey, key, StringComparison.Ordinal);
                     if (clickable) _voteRects[p.Id] = cell;
 
-                    using (GraphicsPath path = Theme.RoundRect(cell, 10f * scale))
+                    using (GraphicsPath path = Theme.RoundRect(cell, 14f * scale))
                     {
                         Color fill = selected ? Theme.AccentSoft : (hover ? Theme.Surface3 : (alive ? Theme.Surface2 : Theme.Surface));
                         Color border = selected ? Theme.AccentLight : (hover ? Theme.Accent : (alive ? Theme.Border : Theme.BorderSoft));
@@ -784,7 +788,7 @@ namespace BluetoothChat.Controls
                     {
                         var badge = new RectangleF(cell.Right - S(30), cell.Y + (cell.Height - S(20)) / 2f, S(20), S(20));
                         using (var b = new SolidBrush(Theme.Accent)) g.FillEllipse(b, badge);
-                        TextRenderer.DrawText(g, "✓", _smallBoldFont, Rectangle.Round(badge), Color.White,
+                        TextRenderer.DrawText(g, "✓", _smallBoldFont, Rectangle.Round(badge), Theme.TextOnAccent,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
                     }
                 }
@@ -839,7 +843,7 @@ namespace BluetoothChat.Controls
             float w = Math.Min(card.Width - S(40), 400f * scale);
             float h = Math.Min(card.Height - S(40), 190f * scale);
             var panel = new RectangleF(card.X + (card.Width - w) / 2f, card.Y + (card.Height - h) / 2f, w, h);
-            using (GraphicsPath path = Theme.RoundRect(panel, 12f * scale))
+            using (GraphicsPath path = Theme.RoundRect(panel, 18f * scale))
             {
                 using (var b = new SolidBrush(Theme.Surface)) g.FillPath(b, path);
                 using (var pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, path);
@@ -882,7 +886,7 @@ namespace BluetoothChat.Controls
             float w = Math.Min(card.Width - S(36), 430f * scale);
             float h = Math.Min(card.Height - S(36), 270f * scale);
             var panel = new RectangleF(card.X + (card.Width - w) / 2f, card.Y + (card.Height - h) / 2f, w, h);
-            using (GraphicsPath path = Theme.RoundRect(panel, 12f * scale))
+            using (GraphicsPath path = Theme.RoundRect(panel, 18f * scale))
             {
                 using (var b = new SolidBrush(Theme.Surface)) g.FillPath(b, path);
                 using (var pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, path);
@@ -927,10 +931,10 @@ namespace BluetoothChat.Controls
             {
                 _taskTiles[i] = new RectangleF(tilesX + i * (tile + tileGap), tilesY, tile, tile);
                 bool hover = string.Equals(_hoverKey, "tile:" + i, StringComparison.Ordinal);
-                using (GraphicsPath tp = Theme.RoundRect(_taskTiles[i], 10f * scale))
+                using (GraphicsPath tp = Theme.RoundRect(_taskTiles[i], 14f * scale))
                 {
-                    using (var b = new SolidBrush(hover ? Theme.AccentSoft : TaskColors[i])) g.FillPath(b, tp);
-                    using (var pen = new Pen(hover ? Theme.AccentLight : Theme.WithAlpha(Color.White, 45), hover ? Math.Max(1.8f, 2f * scale) : 1f))
+                    using (var b = new SolidBrush(hover ? Theme.Surface3 : TaskColors[i])) g.FillPath(b, tp);
+                    using (var pen = new Pen(hover ? Theme.Accent : Color.FromArgb(70, 255, 255, 255), hover ? Math.Max(1.8f, 2f * scale) : 1f))
                         g.DrawPath(pen, tp);
                 }
                 DrawTaskGlyph(g, i, _taskTiles[i]);

@@ -126,12 +126,12 @@ namespace BluetoothChat.Forms
             this.lblNickname.Location = new Point(696, 15);
             this.lblNickname.Text = "Nickname";
             this.lblNickname.ForeColor = Theme.TextMuted;
-            this.lblNickname.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+            this.lblNickname.Font = Theme.Ui(8.25F, FontStyle.Regular);
             this.lblNickname.TextAlign = ContentAlignment.MiddleRight;
 
             this.nickShell.Location = new Point(766, 14);
             this.nickShell.Size = new Size(164, 38);
-            this.nickShell.CornerRadius = 7;
+            this.nickShell.CornerRadius = 19;
             this.nickShell.FillColor = Theme.InputBg;
             this.nickShell.BorderColor = Theme.Border;
             this.nickShell.Padding = new Padding(10, 0, 10, 0);
@@ -140,7 +140,7 @@ namespace BluetoothChat.Forms
             this.txtNickname.BorderStyle = BorderStyle.None;
             this.txtNickname.BackColor = Theme.InputBg;
             this.txtNickname.ForeColor = Theme.Text;
-            this.txtNickname.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point);
+            this.txtNickname.Font = Theme.Ui(9.75F, FontStyle.Regular);
             this.txtNickname.MaxLength = 32;
             this.txtNickname.Dock = DockStyle.Fill;
             this.txtNickname.TextAlign = HorizontalAlignment.Left;
@@ -153,7 +153,7 @@ namespace BluetoothChat.Forms
             this.btnSound.AccessibleName = "Toggle message sounds";
             this.btnSound.IconKind = ButtonIcon.Bell;
             this.btnSound.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnSound.CornerRadius = 7;
+            this.btnSound.CornerRadius = 18;
             this.btnSound.TabStop = false;
 
             this.btnLanguage.Location = new Point(1076, 15);
@@ -161,8 +161,8 @@ namespace BluetoothChat.Forms
             this.btnLanguage.Text = "EN";
             this.btnLanguage.AccessibleName = "Switch language";
             this.btnLanguage.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnLanguage.CornerRadius = 7;
-            this.btnLanguage.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
+            this.btnLanguage.CornerRadius = 18;
+            this.btnLanguage.Font = Theme.Ui(8.5F, FontStyle.Bold);
             this.btnLanguage.TabStop = false;
 
             this.btnHelp.Location = new Point(1000, 15);
@@ -170,52 +170,58 @@ namespace BluetoothChat.Forms
             this.btnHelp.Text = "Help";
             this.btnHelp.AccessibleName = "Help";
             this.btnHelp.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnHelp.CornerRadius = 7;
-            this.btnHelp.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
+            this.btnHelp.CornerRadius = 18;
+            this.btnHelp.Font = Theme.Ui(8.5F, FontStyle.Bold);
             this.btnHelp.TabStop = false;
 
             this.btnScan.Location = new Point(16, 66);
             this.btnScan.Size = new Size(122, 34);
             this.btnScan.Text = "Scan Devices";
             this.btnScan.ButtonStyle = ModernButtonStyle.Secondary;
+            this.btnScan.CornerRadius = 17;
 
             this.btnListen.Location = new Point(144, 66);
             this.btnListen.Size = new Size(116, 34);
             this.btnListen.Text = "Listen";
             this.btnListen.ButtonStyle = ModernButtonStyle.Primary;
+            this.btnListen.CornerRadius = 17;
 
             this.btnAutoJoin.Location = new Point(266, 66);
             this.btnAutoJoin.Size = new Size(106, 34);
             this.btnAutoJoin.Text = "Auto-Join";
             this.btnAutoJoin.ButtonStyle = ModernButtonStyle.Secondary;
+            this.btnAutoJoin.CornerRadius = 17;
 
             this.btnJoinMac.Location = new Point(378, 66);
             this.btnJoinMac.Size = new Size(130, 34);
             this.btnJoinMac.Text = "Join by MAC…";
             this.btnJoinMac.ButtonStyle = ModernButtonStyle.Secondary;
+            this.btnJoinMac.CornerRadius = 17;
 
             this.btnDemo.Location = new Point(514, 66);
             this.btnDemo.Size = new Size(136, 34);
             this.btnDemo.Text = "Add Demo Peer";
             this.btnDemo.ButtonStyle = ModernButtonStyle.Secondary;
+            this.btnDemo.CornerRadius = 17;
 
             this.btnGames.Location = new Point(656, 66);
             this.btnGames.Size = new Size(92, 34);
             this.btnGames.Text = "Games";
             this.btnGames.AccessibleName = "Games";
             this.btnGames.ButtonStyle = ModernButtonStyle.Secondary;
+            this.btnGames.CornerRadius = 17;
 
             this.lblVersion.AutoSize = false;
             this.lblVersion.Location = new Point(1020, 66);
             this.lblVersion.Size = new Size(142, 34);
-            this.lblVersion.Text = "v1.7  ·  .NET 8";
+            this.lblVersion.Text = "v1.8  ·  .NET 8";
             this.lblVersion.ForeColor = Theme.TextFaint;
-            this.lblVersion.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+            this.lblVersion.Font = Theme.Ui(8.25F, FontStyle.Regular);
             this.lblVersion.TextAlign = ContentAlignment.MiddleRight;
 
             this.macBar.Location = new Point(16, 108);
             this.macBar.Size = new Size(1148, 28);
-            this.macBar.CornerRadius = 9;
+            this.macBar.CornerRadius = 14;
             this.macBar.FillColor = Theme.InputBg;
             this.macBar.BorderColor = Theme.BorderSoft;
             this.macBar.Padding = new Padding(0);
@@ -225,7 +231,7 @@ namespace BluetoothChat.Forms
             this.lblMac.Size = new Size(104, 22);
             this.lblMac.Text = "This PC MAC:";
             this.lblMac.ForeColor = Theme.TextMuted;
-            this.lblMac.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold, GraphicsUnit.Point);
+            this.lblMac.Font = Theme.Ui(8.25F, FontStyle.Bold);
             this.lblMac.TextAlign = ContentAlignment.MiddleLeft;
 
             this.txtMac.Location = new Point(120, 3);
@@ -241,9 +247,9 @@ namespace BluetoothChat.Forms
             this.btnCopyMac.Location = new Point(276, 2);
             this.btnCopyMac.Size = new Size(58, 24);
             this.btnCopyMac.Text = "Copy";
-            this.btnCopyMac.CornerRadius = 7;
+            this.btnCopyMac.CornerRadius = 12;
             this.btnCopyMac.ButtonStyle = ModernButtonStyle.Secondary;
-            this.btnCopyMac.Font = new Font("Segoe UI", 8.25F, FontStyle.Bold, GraphicsUnit.Point);
+            this.btnCopyMac.Font = Theme.Ui(8.25F, FontStyle.Bold);
             this.btnCopyMac.TabStop = false;
 
             this.lblMacHint.AutoSize = false;
@@ -251,7 +257,7 @@ namespace BluetoothChat.Forms
             this.lblMacHint.Size = new Size(780, 22);
             this.lblMacHint.Text = "Select a device to see its address  ·  share this MAC so your partner can Join by MAC";
             this.lblMacHint.ForeColor = Theme.TextFaint;
-            this.lblMacHint.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+            this.lblMacHint.Font = Theme.Ui(8.25F, FontStyle.Regular);
             this.lblMacHint.TextAlign = ContentAlignment.MiddleLeft;
             this.lblMacHint.AutoEllipsis = true;
 
@@ -297,13 +303,13 @@ namespace BluetoothChat.Forms
             this.leftPanel.Dock = DockStyle.Left;
             this.leftPanel.Width = 350;
             this.leftPanel.BackColor = Theme.Bg;
-            this.leftPanel.Padding = new Padding(10, 10, 6, 12);
+            this.leftPanel.Padding = new Padding(12, 12, 6, 14);
 
             this.grpDevices.Dock = DockStyle.Top;
-            this.grpDevices.Height = 290;
+            this.grpDevices.Height = 236;
             this.grpDevices.Title = "Bluetooth devices";
             this.grpDevices.Subtitle = "Windows device cache";
-            this.grpDevices.Padding = new Padding(10, 42, 10, 10);
+            this.grpDevices.Padding = new Padding(12, 46, 12, 12);
 
             this.lvDevices.Dock = DockStyle.Fill;
             this.lvDevices.Columns.AddRange(new ColumnHeader[] { this.colDevName, this.colDevAddress });
@@ -313,7 +319,7 @@ namespace BluetoothChat.Forms
             this.colDevAddress.Width = 132;
 
             this.devButtonsPanel.Dock = DockStyle.Bottom;
-            this.devButtonsPanel.Height = 40;
+            this.devButtonsPanel.Height = 44;
             this.devButtonsPanel.BackColor = Theme.Surface;
             this.devButtonsPanel.Padding = new Padding(0, 8, 0, 0);
 
@@ -322,12 +328,14 @@ namespace BluetoothChat.Forms
             this.btnConnect.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             this.btnConnect.Text = "Connect";
             this.btnConnect.ButtonStyle = ModernButtonStyle.Primary;
+            this.btnConnect.CornerRadius = 17;
 
             this.btnPair.Location = new Point(196, 8);
             this.btnPair.Size = new Size(114, 30);
             this.btnPair.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             this.btnPair.Text = "Pair Selected";
             this.btnPair.ButtonStyle = ModernButtonStyle.Secondary;
+            this.btnPair.CornerRadius = 17;
 
             this.devButtonsPanel.Controls.Add(this.btnConnect);
             this.devButtonsPanel.Controls.Add(this.btnPair);
@@ -342,7 +350,7 @@ namespace BluetoothChat.Forms
             this.grpChannels.Dock = DockStyle.Fill;
             this.grpChannels.Title = "Rooms & peers";
             this.grpChannels.Subtitle = "0 online";
-            this.grpChannels.Padding = new Padding(10, 42, 10, 10);
+            this.grpChannels.Padding = new Padding(12, 46, 12, 12);
 
             this.lvChannels.Dock = DockStyle.Fill;
             this.lvChannels.Columns.AddRange(new ColumnHeader[] { this.colChName, this.colChAddress, this.colChStatus });
@@ -354,7 +362,7 @@ namespace BluetoothChat.Forms
             this.colChStatus.Width = 60;
 
             this.chButtonsPanel.Dock = DockStyle.Bottom;
-            this.chButtonsPanel.Height = 40;
+            this.chButtonsPanel.Height = 44;
             this.chButtonsPanel.BackColor = Theme.Surface;
             this.chButtonsPanel.Padding = new Padding(0, 8, 0, 0);
 
@@ -363,6 +371,7 @@ namespace BluetoothChat.Forms
             this.btnDisconnect.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             this.btnDisconnect.Text = "Disconnect Selected Peer";
             this.btnDisconnect.ButtonStyle = ModernButtonStyle.Danger;
+            this.btnDisconnect.CornerRadius = 17;
 
             this.chButtonsPanel.Controls.Add(this.btnDisconnect);
 
@@ -397,16 +406,16 @@ namespace BluetoothChat.Forms
 
             this.rightPanel.Dock = DockStyle.Fill;
             this.rightPanel.BackColor = Theme.Bg;
-            this.rightPanel.Padding = new Padding(6, 10, 12, 12);
+            this.rightPanel.Padding = new Padding(6, 12, 14, 14);
 
             this.chatCard.Dock = DockStyle.Fill;
-            this.chatCard.CornerRadius = 10;
+            this.chatCard.CornerRadius = 22;
             this.chatCard.FillColor = Theme.ChatBg;
             this.chatCard.BorderColor = Theme.Border;
             this.chatCard.Padding = new Padding(1);
 
             this.chatHeaderPanel.Dock = DockStyle.Top;
-            this.chatHeaderPanel.Height = 62;
+            this.chatHeaderPanel.Height = 68;
             this.chatHeaderPanel.BackColor = Theme.ChatBg;
             this.chatHeaderPanel.Padding = new Padding(0);
 
@@ -415,7 +424,7 @@ namespace BluetoothChat.Forms
             this.lblChatTitle.Size = new Size(460, 26);
             this.lblChatTitle.Text = "#  Public Room";
             this.lblChatTitle.ForeColor = Theme.Text;
-            this.lblChatTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point);
+            this.lblChatTitle.Font = Theme.Ui(14.5F, FontStyle.Bold);
             this.lblChatTitle.TextAlign = ContentAlignment.MiddleLeft;
             this.lblChatTitle.AutoEllipsis = true;
 
@@ -424,7 +433,7 @@ namespace BluetoothChat.Forms
             this.lblChatSubtitle.Size = new Size(520, 18);
             this.lblChatSubtitle.Text = "No peers connected yet";
             this.lblChatSubtitle.ForeColor = Theme.TextMuted;
-            this.lblChatSubtitle.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular, GraphicsUnit.Point);
+            this.lblChatSubtitle.Font = Theme.Ui(9F, FontStyle.Regular);
             this.lblChatSubtitle.TextAlign = ContentAlignment.MiddleLeft;
             this.lblChatSubtitle.AutoEllipsis = true;
 
@@ -433,7 +442,7 @@ namespace BluetoothChat.Forms
             this.lblTyping.Size = new Size(232, 26);
             this.lblTyping.Text = "";
             this.lblTyping.ForeColor = Theme.AccentLight;
-            this.lblTyping.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point);
+            this.lblTyping.Font = Theme.Ui(9F, FontStyle.Bold);
             this.lblTyping.TextAlign = ContentAlignment.MiddleRight;
             this.lblTyping.AutoEllipsis = true;
 
@@ -455,7 +464,7 @@ namespace BluetoothChat.Forms
             this.btnJumpLatest.Size = new Size(156, 32);
             this.btnJumpLatest.Text = "↓  New messages";
             this.btnJumpLatest.ButtonStyle = ModernButtonStyle.Primary;
-            this.btnJumpLatest.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
+            this.btnJumpLatest.Font = Theme.Ui(8.5F, FontStyle.Bold);
             this.btnJumpLatest.Visible = false;
             this.btnJumpLatest.TabStop = false;
 
@@ -466,7 +475,7 @@ namespace BluetoothChat.Forms
 
             this.filePanel.Dock = DockStyle.Top;
             this.filePanel.Height = 42;
-            this.filePanel.CornerRadius = 8;
+            this.filePanel.CornerRadius = 14;
             this.filePanel.FillColor = Theme.Surface;
             this.filePanel.BorderColor = Theme.BorderSoft;
             this.filePanel.Padding = new Padding(0);
@@ -475,22 +484,22 @@ namespace BluetoothChat.Forms
             this.btnSelectFile.Size = new Size(112, 28);
             this.btnSelectFile.Text = "Attach File…";
             this.btnSelectFile.ButtonStyle = ModernButtonStyle.Secondary;
-            this.btnSelectFile.CornerRadius = 8;
-            this.btnSelectFile.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
+            this.btnSelectFile.CornerRadius = 9;
+            this.btnSelectFile.Font = Theme.Ui(8.5F, FontStyle.Bold);
 
             this.btnSendFile.Location = new Point(125, 7);
             this.btnSendFile.Size = new Size(94, 28);
             this.btnSendFile.Text = "Send File";
             this.btnSendFile.ButtonStyle = ModernButtonStyle.Primary;
-            this.btnSendFile.CornerRadius = 8;
-            this.btnSendFile.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold, GraphicsUnit.Point);
+            this.btnSendFile.CornerRadius = 9;
+            this.btnSendFile.Font = Theme.Ui(8.5F, FontStyle.Bold);
             this.btnSendFile.Enabled = false;
 
             this.lblFile.Location = new Point(229, 7);
             this.lblFile.Size = new Size(336, 28);
             this.lblFile.Text = "Drop a file here or click Attach File…";
             this.lblFile.ForeColor = Theme.TextMuted;
-            this.lblFile.Font = new Font("Segoe UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+            this.lblFile.Font = Theme.Ui(8.25F, FontStyle.Regular);
             this.lblFile.TextAlign = ContentAlignment.MiddleLeft;
             this.lblFile.AutoEllipsis = true;
 
@@ -511,7 +520,7 @@ namespace BluetoothChat.Forms
             this.composerGap.BackColor = Theme.ChatBg;
 
             this.inputShell.Dock = DockStyle.Fill;
-            this.inputShell.CornerRadius = 8;
+            this.inputShell.CornerRadius = 20;
             this.inputShell.FillColor = Theme.InputBg;
             this.inputShell.BorderColor = Theme.Border;
             this.inputShell.Padding = new Padding(0);
@@ -519,7 +528,7 @@ namespace BluetoothChat.Forms
             this.txtInput.BorderStyle = BorderStyle.None;
             this.txtInput.BackColor = Theme.InputBg;
             this.txtInput.ForeColor = Theme.Text;
-            this.txtInput.Font = new Font("Segoe UI", 9.75F, FontStyle.Regular, GraphicsUnit.Point);
+            this.txtInput.Font = Theme.Ui(9.75F, FontStyle.Regular);
             this.txtInput.Multiline = true;
             this.txtInput.ScrollBars = ScrollBars.None;
             this.txtInput.Location = new Point(12, 12);
@@ -532,14 +541,14 @@ namespace BluetoothChat.Forms
             this.btnEmoji.AccessibleName = "Insert emoji";
             this.btnEmoji.IconKind = ButtonIcon.Smiley;
             this.btnEmoji.ButtonStyle = ModernButtonStyle.Ghost;
-            this.btnEmoji.CornerRadius = 7;
+            this.btnEmoji.CornerRadius = 18;
             this.btnEmoji.TabStop = false;
 
             this.btnSend.Location = new Point(584, 11);
             this.btnSend.Size = new Size(88, 36);
             this.btnSend.Text = "Send";
             this.btnSend.ButtonStyle = ModernButtonStyle.Primary;
-            this.btnSend.CornerRadius = 7;
+            this.btnSend.CornerRadius = 18;
 
             this.inputShell.Controls.Add(this.txtInput);
             this.inputShell.Controls.Add(this.btnEmoji);
@@ -562,7 +571,7 @@ namespace BluetoothChat.Forms
             this.statusLabel.Spring = true;
             this.statusLabel.TextAlign = ContentAlignment.MiddleLeft;
             this.statusLabel.ForeColor = Theme.TextMuted;
-            this.statusLabel.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular, GraphicsUnit.Point);
+            this.statusLabel.Font = Theme.Ui(8.5F, FontStyle.Regular);
             this.statusLabel.AutoSize = false;
             this.statusLabel.Height = 24;
 
@@ -572,7 +581,7 @@ namespace BluetoothChat.Forms
             this.MinimumSize = new Size(1040, 680);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Text = "Bluetooth Chat";
-            this.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            this.Font = Theme.Ui(9F, FontStyle.Regular);
             this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             this.DoubleBuffered = true;
             this.Controls.Add(this.rightPanel);

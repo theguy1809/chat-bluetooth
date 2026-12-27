@@ -10,8 +10,8 @@ namespace BluetoothChat.Controls
     {
         private string _title = string.Empty;
         private string _subtitle = string.Empty;
-        private readonly Font _titleFont = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
-        private readonly Font _subtitleFont = new Font("Segoe UI", 8F, FontStyle.Regular, GraphicsUnit.Point);
+        private readonly Font _titleFont = Theme.Ui(10.5F, FontStyle.Bold);
+        private readonly Font _subtitleFont = Theme.Ui(8.25F, FontStyle.Regular);
 
         public string Title
         {
@@ -25,7 +25,7 @@ namespace BluetoothChat.Controls
             set { _subtitle = value ?? string.Empty; Invalidate(); }
         }
 
-        public int CornerRadius { get; set; } = 10;
+        public int CornerRadius { get; set; } = 18;
 
         public CardPanel()
         {
@@ -33,7 +33,7 @@ namespace BluetoothChat.Controls
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
                      ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            Padding = new Padding(10, 42, 10, 10);
+            Padding = new Padding(12, 46, 12, 12);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -48,11 +48,11 @@ namespace BluetoothChat.Controls
             using (GraphicsPath path = Theme.RoundRect(rect, radius))
             {
                 using (var brush = new SolidBrush(Theme.Surface)) g.FillPath(brush, path);
-                using (var pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, path);
+                using (var pen = new Pen(Theme.BorderSoft, 1f)) g.DrawPath(pen, path);
             }
 
             int left = Padding.Left;
-            var titleRect = new Rectangle(left, 10, Math.Max(0, Width - left - 12), 24);
+            var titleRect = new Rectangle(left, 14, Math.Max(0, Width - left - 12), 24);
             TextRenderer.DrawText(g, _title, _titleFont, titleRect, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                 TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
@@ -62,7 +62,7 @@ namespace BluetoothChat.Controls
                 int titleWidth = TextRenderer.MeasureText(g, _title, _titleFont, new Size(int.MaxValue, 40),
                     TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width;
                 int subLeft = Math.Min(Width - 12, left + titleWidth + 8);
-                var subRect = new Rectangle(subLeft, 10, Math.Max(0, Width - subLeft - 12), 24);
+                var subRect = new Rectangle(subLeft, 15, Math.Max(0, Width - subLeft - 12), 24);
                 TextRenderer.DrawText(g, _subtitle, _subtitleFont, subRect, Theme.TextFaint,
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                     TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);

@@ -493,6 +493,8 @@ namespace BluetoothChat
         public static string MessageNotDelivered(string details) { return P("Message could not be delivered: " + details, "Không thể gửi tin nhắn: " + details); }
         public static string FileExceedsLimit(int megabytes) { return P("File exceeds the " + megabytes + " MB limit.", "Tệp vượt quá giới hạn " + megabytes + " MB."); }
         public static string NoPeers { get { return P("No peers are connected.", "Không có máy nào đang kết nối."); } }
+
+        public static string NoOpponentAvailable { get { return P("No peers available", "Không có máy khả dụng"); } }
         public static string SendingFileBubble(string name, string size) { return P("Sending \"" + name + "\" (" + size + ")...", "Đang gửi \"" + name + "\" (" + size + ")..."); }
         public static string DeliveredToPeerCount(int peers) { return P("Delivered to " + peers + (peers == 1 ? " peer" : " peers"), "Đã gửi tới " + peers + " máy"); }
         public static string DeliveredToSome(int delivered, int total, string errors) { return P("Delivered to " + delivered + " of " + total + " peers; " + errors, "Đã gửi tới " + delivered + "/" + total + " máy; " + errors); }
@@ -541,8 +543,8 @@ namespace BluetoothChat
                     return P("Sabotage: 3–6 players, one saboteur. Invite players, then start the game.",
                              "Sabotage: 3–6 người, một kẻ phá hoại. Mời người chơi rồi bắt đầu.");
                 default:
-                    return P("Tag: the host is the red chaser, the guest runs. The runner wins after surviving 15 moves.",
-                             "Đuổi bắt: chủ ván là quân đuổi màu đỏ, khách là người chạy. Người chạy thắng nếu trụ được 15 lượt.");
+                    return P("Tag: the host is the chaser, the guest runs. The runner wins after surviving 15 moves.",
+                             "Đuổi bắt: chủ ván là quân đuổi, khách là người chạy. Người chạy thắng nếu trụ được 15 lượt.");
             }
         }
         public static string GameOpponentLabel { get { return P("Opponent", "Đối thủ"); } }
@@ -571,7 +573,7 @@ namespace BluetoothChat
         public static string GameOtherTurnChess(string name) { return P(name + " is thinking (Black)…", name + " đang suy nghĩ (Đen)…"); }
         public static string GameYourTurnCaro { get { return P("Your turn — place X.", "Lượt của bạn — đặt X."); } }
         public static string GameOtherTurnCaro(string name) { return P(name + " is thinking — placing O…", name + " đang suy nghĩ — đặt O…"); }
-        public static string GameYourTurnTagIt { get { return P("Your turn — move the red chaser.", "Lượt của bạn — di chuyển quân đuổi màu đỏ."); } }
+        public static string GameYourTurnTagIt { get { return P("Your turn — move the chaser.", "Lượt của bạn — di chuyển quân đuổi."); } }
         public static string GameYourTurnTagRunner(int movesLeft) { return P("Your turn — run! Survive " + movesLeft + " more " + (movesLeft == 1 ? "move" : "moves") + ".", "Lượt của bạn — hãy chạy! Còn " + movesLeft + " lượt để trụ lại."); }
         public static string GameOtherTurnTag(string name, string role) { return P(name + " is moving (" + role + ")…", name + " đang di chuyển (" + role + ")…"); }
         public static string GameRoleIt { get { return P("chaser", "quân đuổi"); } }

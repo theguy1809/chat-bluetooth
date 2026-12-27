@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using BluetoothChat.Controls;
@@ -17,15 +18,15 @@ namespace BluetoothChat.Forms
             ShowInTaskbar = false;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
-            Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            Font = Theme.Ui(9.75F, FontStyle.Regular);
             AutoScaleMode = AutoScaleMode.Font;
 
-            int width = 660;
+            int width = 680;
             var body = new Label
             {
                 Text = Loc.HelpBody,
                 Dock = DockStyle.Fill,
-                Padding = new Padding(20, 18, 20, 10),
+                Padding = new Padding(26, 22, 26, 12),
                 ForeColor = Theme.Text,
                 BackColor = Theme.Bg,
                 UseMnemonic = false
@@ -34,9 +35,9 @@ namespace BluetoothChat.Forms
             var footer = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 58,
+                Height = 64,
                 BackColor = Theme.Bg,
-                Padding = new Padding(16, 8, 16, 14)
+                Padding = new Padding(22, 10, 22, 16)
             };
 
             var close = new ModernButton
@@ -44,9 +45,9 @@ namespace BluetoothChat.Forms
                 Text = Loc.CloseButton,
                 ButtonStyle = ModernButtonStyle.Primary,
                 Dock = DockStyle.Right,
-                Width = 108,
-                CornerRadius = 6,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point)
+                Width = 112,
+                CornerRadius = 18,
+                Font = Theme.Ui(9.25F, FontStyle.Bold)
             };
             close.Click += (s, e) => Close();
 
@@ -56,13 +57,19 @@ namespace BluetoothChat.Forms
 
             // Size the dialog to the measured text height for the active language/font.
             Size measured = TextRenderer.MeasureText(
-                Loc.HelpBody, body.Font, new Size(width - 48, 4000),
+                Loc.HelpBody, body.Font, new Size(width - 52, 4000),
                 TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
-            int bodyHeight = measured.Height + 38;
+            int bodyHeight = measured.Height + 44;
             ClientSize = new Size(width, bodyHeight + footer.Height);
 
             AcceptButton = close;
             CancelButton = close;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Theme.ApplyDarkTitleBar(this);
         }
     }
 }

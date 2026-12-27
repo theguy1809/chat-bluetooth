@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace BluetoothChat.Controls
@@ -7,7 +8,11 @@ namespace BluetoothChat.Controls
     /// <summary>Owner-drawn ListView (Details view) styled for the dark theme.</summary>
     public sealed class ThemedListView : ListView
     {
-        private readonly Font _headerFont = new Font("Segoe UI", 8F, FontStyle.Bold, GraphicsUnit.Point);
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr hwnd, string subAppName, string subIdList);
+
+        private readonly Font _headerFont = Theme.Ui(8.25F, FontStyle.Bold);
+        private readonly ImageList _rowHeight = new ImageList { ColorDepth = ColorDepth.Depth32Bit };
 
         public ThemedListView()
         {
@@ -19,9 +24,17 @@ namespace BluetoothChat.Controls
             BorderStyle = BorderStyle.None;
             BackColor = Theme.Surface;
             ForeColor = Theme.Text;
-            Font = new Font("Segoe UI", 9.25F, FontStyle.Regular, GraphicsUnit.Point);
+            Font = Theme.Ui(9.25F, FontStyle.Regular);
+            _rowHeight.ImageSize = new Size(1, 34);
+            SmallImageList = _rowHeight;
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        }
+
+        private int Sc(int design)
+        {
+            float scale = DeviceDpi > 0 ? DeviceDpi / 96f : 1f;
+            return (int)Math.Round(design * scale);
         }
 
         protected override void OnDrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
@@ -30,7 +43,7 @@ namespace BluetoothChat.Controls
             using (var line = new Pen(Theme.BorderSoft))
                 e.Graphics.DrawLine(line, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
 
-            var rect = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 12), e.Bounds.Height - 2);
+            var rect = new Rectangle(e.Bounds.X + Sc(10), e.Bounds.Y, Math.Max(0, e.Bounds.Width - Sc(14)), e.Bounds.Height - 2);
             TextRenderer.DrawText(e.Graphics, e.Header.Text, _headerFont, rect, Theme.TextMuted,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                 TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
@@ -55,7 +68,7 @@ namespace BluetoothChat.Controls
             else color = e.ColumnIndex == 0 ? Theme.Text : Theme.TextMuted;
 
             Font font = e.Item.Font ?? Font;
-            var rect = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 12), e.Bounds.Height);
+            var rect = new Rectangle(e.Bounds.X + Sc(10), e.Bounds.Y, Math.Max(0, e.Bounds.Width - Sc(14)), e.Bounds.Height);
             TextRenderer.DrawText(e.Graphics, e.SubItem.Text, font, rect, color,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                 TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
@@ -79,6 +92,17 @@ namespace BluetoothChat.Controls
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            try
+            {
+                _rowHeight.ImageSize = new Size(1, Sc(34));
+                SmallImageList = _rowHeight;
+            }
+            catch
+            {
+                // Row height is cosmetic; keep the default if the image list is unavailable.
+            }
+            try { SetWindowTheme(Handle, "DarkMode_Explorer", null); }
+            catch { /* Older Windows builds simply keep the default scrollbar theme. */ }
             ScaleColumns();
             FitLastColumn();
         }
@@ -117,7 +141,12 @@ namespace BluetoothChat.Controls
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) _headerFont.Dispose();
+            if (disposing)
+            {
+                try { SmallImageList = null; } catch { }
+                _headerFont.Dispose();
+                _rowHeight.Dispose();
+            }
             base.Dispose(disposing);
         }
     }

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using BluetoothChat.Controls;
@@ -39,7 +38,7 @@ namespace BluetoothChat.Forms
         private readonly ModernButton _btnSabReport;
         private readonly ModernButton _btnSabEmergency;
         private readonly ModernButton _btnSabStart;
-        private readonly ComboBox _cboOpponent = new ComboBox();
+        private readonly ModernDropDown _cboOpponent = new ModernDropDown();
         private readonly GameBoard _board = new GameBoard();
         private readonly SabotageBoard _sabBoard = new SabotageBoard();
         private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = 600 };
@@ -68,6 +67,7 @@ namespace BluetoothChat.Forms
         private string _peerSignature = "?";
         private bool _layoutReady;
         private bool _closingHandled;
+        private bool _inviteRowVisible = true;
 
         public GamesForm(ChatServer server)
         {
@@ -85,13 +85,13 @@ namespace BluetoothChat.Forms
             DoubleBuffered = true;
 
             _lblTitle.AutoSize = false;
-            _lblTitle.Font = Theme.Ui(14f, FontStyle.Bold);
+            _lblTitle.Font = Theme.Ui(15.5f, FontStyle.Bold);
             _lblTitle.ForeColor = Theme.Text;
             _lblTitle.BackColor = Color.Transparent;
             _lblTitle.TextAlign = ContentAlignment.MiddleLeft;
 
             _lblSubtitle.AutoSize = false;
-            _lblSubtitle.Font = Theme.Ui(9.25f);
+            _lblSubtitle.Font = Theme.Ui(9.5f);
             _lblSubtitle.ForeColor = Theme.TextMuted;
             _lblSubtitle.BackColor = Color.Transparent;
             _lblSubtitle.TextAlign = ContentAlignment.MiddleLeft;
@@ -122,14 +122,9 @@ namespace BluetoothChat.Forms
             _btnSabEmergency = MakeButton(ModernButtonStyle.Secondary);
             _btnSabStart = MakeButton(ModernButtonStyle.Primary);
 
-            _cboOpponent.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboOpponent.FlatStyle = FlatStyle.Flat;
-            _cboOpponent.DrawMode = DrawMode.OwnerDrawFixed;
-            _cboOpponent.BackColor = Theme.InputBg;
-            _cboOpponent.ForeColor = Theme.Text;
             _cboOpponent.Font = Theme.Ui(9.5f);
-            _cboOpponent.IntegralHeight = false;
-            _cboOpponent.DrawItem += CboOpponent_DrawItem;
+            _cboOpponent.AccessibleName = Loc.GameOpponentLabel;
+            _cboOpponent.PlaceholderText = Loc.NoOpponentAvailable;
 
             _board.BackColor = Theme.Bg;
             _board.Placeholder = Loc.GameBoardPlaceholder;
@@ -184,28 +179,10 @@ namespace BluetoothChat.Forms
             return new ModernButton
             {
                 ButtonStyle = style,
-                CornerRadius = 6,
+                CornerRadius = 17,
                 Font = Theme.Ui(9.5f, FontStyle.Bold),
                 TabStop = true
             };
-        }
-
-        private void CboOpponent_DrawItem(object sender, DrawItemEventArgs e)
-        {
-            if (e.Index < 0 || e.Index >= _cboOpponent.Items.Count) return;
-            bool enabled = _cboOpponent.Enabled;
-            bool highlight = enabled && (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            Color back = highlight ? Theme.Selection : (enabled ? Theme.InputBg : Theme.Surface);
-            using (var brush = new SolidBrush(back))
-                e.Graphics.FillRectangle(brush, e.Bounds);
-
-            string text = _cboOpponent.Items[e.Index].ToString();
-            Color fore = enabled ? Theme.Text : Theme.TextFaint;
-            var rect = new Rectangle(e.Bounds.X + S(8), e.Bounds.Y,
-                Math.Max(0, e.Bounds.Width - S(10)), e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, text, _cboOpponent.Font, rect, fore,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
-                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
 
         // ---------------------------------------------------------------- scaling + layout
@@ -227,20 +204,8 @@ namespace BluetoothChat.Forms
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try
-            {
-                int enabled = 1;
-                if (DwmSetWindowAttribute(Handle, 20, ref enabled, sizeof(int)) != 0)
-                    DwmSetWindowAttribute(Handle, 19, ref enabled, sizeof(int));
-            }
-            catch
-            {
-                // Cosmetic only.
-            }
+            Theme.ApplyDarkTitleBar(this);
         }
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
         protected override void OnLoad(EventArgs e)
         {
@@ -326,19 +291,21 @@ namespace BluetoothChat.Forms
             _lblOpponent.Text = Loc.GameOpponentLabel;
             int oppLabelW = Math.Max(S(64), Measure(_lblOpponent, _lblOpponent.Text) + S(16));
             int comboRight = inviteX - S(10);
-            _cboOpponent.ItemHeight = S(24);
+            _cboOpponent.ItemHeight = S(30);
+            _cboOpponent.DropDownHeight = S(240);
             int available = comboRight - controlsLeft - S(12);
             bool showOppLabel = available >= oppLabelW + S(8) + S(120);
             int labelW = showOppLabel ? oppLabelW : 0;
             int comboW = Math.Min(S(280), Math.Max(S(96), available - labelW - (showOppLabel ? S(8) : 0)));
             int comboX = Math.Max(controlsLeft, comboRight - comboW);
             int oppLabelX = Math.Max(controlsLeft, comboX - S(8) - oppLabelW);
-            _lblOpponent.Visible = showOppLabel;
+            _lblOpponent.Visible = _inviteRowVisible && showOppLabel;
             _lblOpponent.Location = new Point(oppLabelX, rowY);
             _lblOpponent.Size = new Size(oppLabelW, rowH);
-            _cboOpponent.Location = new Point(comboX, rowY + (rowH - _cboOpponent.Height) / 2);
-            _cboOpponent.Size = new Size(comboW, _cboOpponent.Height);
-            _cboOpponent.DropDownHeight = S(240);
+            _cboOpponent.Visible = _inviteRowVisible;
+            _cboOpponent.Location = new Point(comboX, rowY);
+            _cboOpponent.Size = new Size(comboW, rowH);
+            _btnInvite.Visible = _inviteRowVisible;
 
             int statusY = rowY + rowH + S(10);
             _lblStatus.Location = new Point(pad, statusY);
@@ -410,6 +377,8 @@ namespace BluetoothChat.Forms
             _lblTitle.Text = Loc.GameWindowTitle;
             _lblSubtitle.Text = Loc.GameSubtitle;
             _lblOpponent.Text = Loc.GameOpponentLabel;
+            _cboOpponent.AccessibleName = Loc.GameOpponentLabel;
+            _cboOpponent.PlaceholderText = Loc.NoOpponentAvailable;
             _btnChess.Text = Loc.GameName(GameKind.Chess);
             _btnCaro.Text = Loc.GameName(GameKind.Caro);
             _btnTag.Text = Loc.GameName(GameKind.Tag);
@@ -1822,10 +1791,12 @@ namespace BluetoothChat.Forms
                 _btnChess.Enabled = !locked;
                 _btnCaro.Enabled = !locked;
                 _btnTag.Enabled = !locked;
-                _btnSabotage.Enabled = !locked;
+                // The active tab keeps its selected look even while the strip is locked.
+                _btnSabotage.Enabled = true;
 
                 bool canInvite = !pending && canAddGuest;
                 bool canOpenLobby = !pending && !hasSession;
+                _inviteRowVisible = pending || canInvite || canOpenLobby;
                 _cboOpponent.Enabled = (canInvite || canOpenLobby) && _cboOpponent.Items.Count > 0;
                 _btnInvite.Text = pending
                     ? Loc.GameWaitingButton
@@ -1882,9 +1853,10 @@ namespace BluetoothChat.Forms
 
             bool live = _game != null && !_game.IsOver && _activePeerId != null;
             bool lockedBoard = live || pending;
-            _btnChess.Enabled = !lockedBoard;
-            _btnCaro.Enabled = !lockedBoard;
-            _btnTag.Enabled = !lockedBoard;
+            _inviteRowVisible = true;
+            _btnChess.Enabled = !lockedBoard || _kind == GameKind.Chess;
+            _btnCaro.Enabled = !lockedBoard || _kind == GameKind.Caro;
+            _btnTag.Enabled = !lockedBoard || _kind == GameKind.Tag;
             _btnSabotage.Enabled = !lockedBoard;
             _cboOpponent.Enabled = !lockedBoard && _cboOpponent.Items.Count > 0;
             _btnInvite.Text = pending ? Loc.GameWaitingButton : Loc.GameInviteButton;

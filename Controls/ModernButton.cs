@@ -36,8 +36,8 @@ namespace BluetoothChat.Controls
             set { if (_buttonStyle != value) { _buttonStyle = value; Invalidate(); } }
         }
 
-        public int CornerRadius { get; set; } = 8;
-        public int HorizontalPadding { get; set; } = 8;
+        public int CornerRadius { get; set; } = 10;
+        public int HorizontalPadding { get; set; } = 10;
 
         private ButtonIcon _iconKind = ButtonIcon.None;
         public ButtonIcon IconKind
@@ -59,7 +59,7 @@ namespace BluetoothChat.Controls
             // Opaque background: WinForms' simulated transparency mis-blits at 125%/150% DPI,
             // leaving ghost pixels from elsewhere on the form. OnPaint fills the real surface.
             BackColor = Theme.Surface;
-            Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point);
+            Font = Theme.Ui(9F, FontStyle.Bold);
             Cursor = Cursors.Hand;
             TabStop = true;
         }
@@ -117,19 +117,17 @@ namespace BluetoothChat.Controls
             switch (ButtonStyle)
             {
                 case ModernButtonStyle.Primary:
-                    fill = _pressed ? Theme.AccentDeep : (_hover ? Color.FromArgb(91, 128, 168) : Theme.Accent);
-                    border = _pressed ? Theme.AccentDeep : (_hover ? Theme.AccentLight : Theme.AccentDark);
-                    text = Theme.TextOnAccent;
-                    break;
                 case ModernButtonStyle.Success:
-                    fill = _pressed ? Color.FromArgb(48, 96, 75) : (_hover ? Color.FromArgb(72, 134, 105) : Color.FromArgb(61, 118, 92));
-                    border = Color.FromArgb(111, 174, 143);
+                    // Apple-style key action: solid white pill, black label, gentle grey press states.
+                    fill = _pressed ? Color.FromArgb(206, 206, 206) : (_hover ? Color.FromArgb(230, 230, 230) : Theme.Accent);
+                    border = fill;
                     text = Theme.TextOnAccent;
                     break;
                 case ModernButtonStyle.Danger:
-                    fill = _pressed ? Color.FromArgb(58, 30, 33) : (_hover ? Color.FromArgb(94, 48, 52) : Color.FromArgb(76, 39, 42));
-                    border = _hover ? Theme.Red : Color.FromArgb(94, 54, 58);
-                    text = Color.FromArgb(238, 205, 205);
+                    // Monochrome destructive action: raised grey with a bright hairline edge.
+                    fill = _pressed ? Color.FromArgb(66, 66, 66) : (_hover ? Color.FromArgb(58, 58, 58) : Theme.Surface2);
+                    border = _hover ? Color.FromArgb(176, 176, 176) : Color.FromArgb(124, 124, 124);
+                    text = Theme.Text;
                     break;
                 case ModernButtonStyle.Ghost:
                     fill = _pressed ? Theme.Surface3 : (_hover ? Theme.Surface2 : surface);
@@ -138,8 +136,8 @@ namespace BluetoothChat.Controls
                     hasBorder = _hover;
                     break;
                 default:
-                    fill = _pressed ? Theme.Surface3 : (_hover ? Theme.Surface3 : Theme.Surface2);
-                    border = _hover ? Color.FromArgb(82, 93, 109) : Theme.Border;
+                    fill = _pressed ? Color.FromArgb(74, 74, 74) : (_hover ? Theme.Surface3 : Theme.Surface2);
+                    border = _hover ? Color.FromArgb(92, 92, 92) : Theme.Border;
                     text = Theme.Text;
                     break;
             }
@@ -174,7 +172,7 @@ namespace BluetoothChat.Controls
             if (hasBorder && border.A > 0)
             {
                 using (GraphicsPath path = Theme.RoundRect(rect, radius))
-                using (var pen = new Pen(Focused && ShowFocusCues && Enabled ? Theme.AccentLight : border, 1f))
+                using (var pen = new Pen(Focused && ShowFocusCues && Enabled ? Theme.AccentLight : border, Focused && ShowFocusCues && Enabled ? 1.5f : 1f))
                 {
                     g.DrawPath(pen, path);
                 }

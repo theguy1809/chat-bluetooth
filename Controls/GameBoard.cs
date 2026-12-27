@@ -187,7 +187,7 @@ namespace BluetoothChat.Controls
             // Rounded card behind the board.
             float grow = 6f * Sc();
             var card = RectangleF.Inflate(_boardRect, grow, grow);
-            using (GraphicsPath path = Theme.RoundRect(card, 12f * Sc()))
+            using (GraphicsPath path = Theme.RoundRect(card, 20f * Sc()))
             using (var fill = new SolidBrush(Theme.ChatBg))
             using (var border = new Pen(Theme.Border, Math.Max(1f, 1.2f * Sc())))
             {
@@ -208,7 +208,7 @@ namespace BluetoothChat.Controls
             using (var card = new SolidBrush(Theme.ChatBg))
             using (var pen = new Pen(Theme.BorderSoft, Math.Max(1f, 1.2f * Sc())))
             {
-                using (GraphicsPath path = Theme.RoundRect(_boardRect, 12f * Sc()))
+                using (GraphicsPath path = Theme.RoundRect(_boardRect, 20f * Sc()))
                 {
                     g.FillPath(card, path);
                     g.DrawPath(pen, path);
@@ -229,8 +229,8 @@ namespace BluetoothChat.Controls
             float x0 = _boardRect.X, y0 = _boardRect.Y, cell = _cell;
             bool flip = _myPlayer == BoardGame.PlayerGuest;
 
-            Color light = Color.FromArgb(238, 219, 186);
-            Color dark = Color.FromArgb(168, 126, 84);
+            Color light = Color.FromArgb(230, 230, 230);
+            Color dark = Color.FromArgb(112, 112, 112);
 
             using (var lightBrush = new SolidBrush(light))
             using (var darkBrush = new SolidBrush(dark))
@@ -248,7 +248,7 @@ namespace BluetoothChat.Controls
             // Last move + selection highlights.
             if (chess.LastToRow >= 0)
             {
-                using (var brush = new SolidBrush(Color.FromArgb(75, 250, 204, 21)))
+                using (var brush = new SolidBrush(Color.FromArgb(88, 255, 255, 255)))
                 {
                     FillChessCell(g, brush, chess.LastFromRow, chess.LastFromCol, flip, x0, y0, cell);
                     FillChessCell(g, brush, chess.LastToRow, chess.LastToCol, flip, x0, y0, cell);
@@ -256,7 +256,7 @@ namespace BluetoothChat.Controls
             }
             if (_selRow >= 0)
             {
-                using (var brush = new SolidBrush(Color.FromArgb(120, 250, 204, 21)))
+                using (var brush = new SolidBrush(Color.FromArgb(128, 255, 255, 255)))
                     FillChessCell(g, brush, _selRow, _selCol, flip, x0, y0, cell);
             }
 
@@ -269,7 +269,7 @@ namespace BluetoothChat.Controls
                     for (int c = 0; c < 8; c++)
                     {
                         if (chess.PieceAt(r, c) != king) continue;
-                        using (var brush = new SolidBrush(Color.FromArgb(135, 239, 68, 68)))
+                        using (var brush = new SolidBrush(Color.FromArgb(140, 28, 28, 28)))
                             FillChessCell(g, brush, r, c, flip, x0, y0, cell);
                     }
                 }
@@ -283,13 +283,13 @@ namespace BluetoothChat.Controls
                 if (capture)
                 {
                     float radius = cell * 0.44f;
-                    using (var pen = new Pen(Color.FromArgb(150, 30, 41, 59), Math.Max(2f, cell * 0.07f)))
+                    using (var pen = new Pen(Color.FromArgb(180, 42, 42, 42), Math.Max(2f, cell * 0.07f)))
                         g.DrawEllipse(pen, center.X - radius, center.Y - radius, radius * 2f, radius * 2f);
                 }
                 else
                 {
                     float radius = cell * 0.14f;
-                    using (var brush = new SolidBrush(Color.FromArgb(110, 30, 41, 59)))
+                    using (var brush = new SolidBrush(Color.FromArgb(150, 42, 42, 42)))
                         g.FillEllipse(brush, center.X - radius, center.Y - radius, radius * 2f, radius * 2f);
                 }
             }
@@ -458,8 +458,8 @@ namespace BluetoothChat.Controls
             GraphicsPath unit;
             if (!PieceShapes.TryGetValue(value, out unit)) return;
 
-            Color fill = white ? Color.FromArgb(250, 246, 236) : Color.FromArgb(24, 30, 44);
-            Color rim = white ? Color.FromArgb(24, 32, 46) : Color.FromArgb(226, 232, 240);
+            Color fill = white ? Color.FromArgb(252, 252, 252) : Color.FromArgb(24, 24, 24);
+            Color rim = white ? Color.FromArgb(24, 24, 24) : Color.FromArgb(238, 238, 238);
             float s = cell * 0.86f / 100f;
             float dx = center.X - 50f * s;
             float dy = center.Y - 50f * s;
@@ -531,7 +531,7 @@ namespace BluetoothChat.Controls
             float x0 = _boardRect.X, y0 = _boardRect.Y, cell = _cell;
             int n = CaroGame.Size;
 
-            using (var boardBrush = new SolidBrush(Color.FromArgb(15, 25, 42)))
+            using (var boardBrush = new SolidBrush(Color.FromArgb(16, 16, 16)))
             using (var borderPen = new Pen(Theme.Border, Math.Max(1f, 1.2f * Sc())))
             {
                 g.FillRectangle(boardBrush, _boardRect);
@@ -545,7 +545,7 @@ namespace BluetoothChat.Controls
                 GameCell last = caro.WinningLine[caro.WinningLine.Count - 1];
                 var p1 = new PointF(x0 + (first.Col + 0.5f) * cell, y0 + (first.Row + 0.5f) * cell);
                 var p2 = new PointF(x0 + (last.Col + 0.5f) * cell, y0 + (last.Row + 0.5f) * cell);
-                using (var glow = new Pen(Color.FromArgb(95, 52, 211, 153), cell * 0.86f))
+                using (var glow = new Pen(Color.FromArgb(88, 255, 255, 255), cell * 0.86f))
                 {
                     glow.StartCap = LineCap.Round;
                     glow.EndCap = LineCap.Round;
@@ -556,18 +556,18 @@ namespace BluetoothChat.Controls
             // Last move + hover cell tint.
             if (caro.LastToRow >= 0)
             {
-                using (var brush = new SolidBrush(Color.FromArgb(55, 96, 165, 250)))
+                using (var brush = new SolidBrush(Color.FromArgb(64, 255, 255, 255)))
                     g.FillRectangle(brush, x0 + caro.LastToCol * cell + 1, y0 + caro.LastToRow * cell + 1, cell - 2, cell - 2);
             }
             if (_hoverRow >= 0 && _hoverRow < n && _hoverCol >= 0 && _hoverCol < n &&
                 caro.CellAt(_hoverRow, _hoverCol) == 0)
             {
-                using (var brush = new SolidBrush(Color.FromArgb(28, 148, 163, 184)))
+                using (var brush = new SolidBrush(Color.FromArgb(26, 255, 255, 255)))
                     g.FillRectangle(brush, x0 + _hoverCol * cell + 1, y0 + _hoverRow * cell + 1, cell - 2, cell - 2);
             }
 
             // Grid lines.
-            using (var gridPen = new Pen(Color.FromArgb(52, 72, 102), Math.Max(1f, cell * 0.035f)))
+            using (var gridPen = new Pen(Color.FromArgb(68, 68, 68), Math.Max(1f, cell * 0.035f)))
             {
                 for (int i = 0; i <= n; i++)
                 {
@@ -578,7 +578,7 @@ namespace BluetoothChat.Controls
 
             // Star points.
             int[] stars = { 3, 7, 11 };
-            using (var starBrush = new SolidBrush(Color.FromArgb(110, 130, 150)))
+            using (var starBrush = new SolidBrush(Color.FromArgb(126, 126, 126)))
             {
                 foreach (int sr in stars)
                 {
@@ -606,7 +606,7 @@ namespace BluetoothChat.Controls
                     float inset = cell * 0.24f;
                     if (player == 1)
                     {
-                        using (var pen = new Pen(Color.FromArgb(56, 189, 248), stonePen))
+                        using (var pen = new Pen(Color.FromArgb(246, 246, 246), stonePen))
                         {
                             pen.StartCap = LineCap.Round;
                             pen.EndCap = LineCap.Round;
@@ -617,7 +617,7 @@ namespace BluetoothChat.Controls
                     else
                     {
                         float radius = cell * 0.5f - inset;
-                        using (var pen = new Pen(Color.FromArgb(251, 191, 36), stonePen))
+                        using (var pen = new Pen(Color.FromArgb(170, 170, 170), stonePen))
                             g.DrawEllipse(pen, cx - radius, cy - radius, radius * 2f, radius * 2f);
                     }
                 }
@@ -637,14 +637,14 @@ namespace BluetoothChat.Controls
             bool showHints = !tag.IsOver && tag.CurrentPlayer == _myPlayer;
             List<GameCell> legal = showHints ? tag.LegalDestinations(tag.CurrentPlayer) : new List<GameCell>();
 
-            using (var floorBrush = new SolidBrush(Color.FromArgb(11, 18, 30)))
-            using (var cellBrush = new SolidBrush(Color.FromArgb(23, 35, 55)))
-            using (var wallBrush = new SolidBrush(Color.FromArgb(51, 65, 85)))
-            using (var hintBrush = new SolidBrush(Color.FromArgb(150, 96, 165, 250)))
-            using (var cellBorder = new Pen(Color.FromArgb(36, 52, 78), Math.Max(1f, cell * 0.02f)))
-            using (var wallPen = new Pen(Color.FromArgb(100, 116, 139), Math.Max(1f, cell * 0.04f)))
-            using (var lastPen = new Pen(Color.FromArgb(250, 204, 21), Math.Max(2f, cell * 0.055f)))
-            using (var hoverPen = new Pen(Color.FromArgb(200, 96, 165, 250), Math.Max(2f, cell * 0.055f)))
+            using (var floorBrush = new SolidBrush(Color.FromArgb(10, 10, 10)))
+            using (var cellBrush = new SolidBrush(Color.FromArgb(34, 34, 34)))
+            using (var wallBrush = new SolidBrush(Color.FromArgb(92, 92, 92)))
+            using (var hintBrush = new SolidBrush(Color.FromArgb(190, 190, 190)))
+            using (var cellBorder = new Pen(Color.FromArgb(54, 54, 54), Math.Max(1f, cell * 0.02f)))
+            using (var wallPen = new Pen(Color.FromArgb(148, 148, 148), Math.Max(1f, cell * 0.04f)))
+            using (var lastPen = new Pen(Color.FromArgb(245, 245, 245), Math.Max(2f, cell * 0.055f)))
+            using (var hoverPen = new Pen(Color.FromArgb(220, 220, 220), Math.Max(2f, cell * 0.055f)))
             {
                 g.FillRectangle(floorBrush, _boardRect);
 
@@ -690,9 +690,9 @@ namespace BluetoothChat.Controls
                 float rrad = cell * 0.33f;
                 using (var shadow = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
                     g.FillEllipse(shadow, rcx - rrad, rcy - rrad + cell * 0.04f, rrad * 2f, rrad * 2f);
-                using (var runnerBrush = new SolidBrush(Color.FromArgb(52, 211, 153)))
-                using (var runnerPen = new Pen(Color.FromArgb(209, 250, 229), Math.Max(2f, cell * 0.055f)))
-                using (var dotBrush = new SolidBrush(Color.FromArgb(6, 78, 59)))
+                using (var runnerBrush = new SolidBrush(Color.FromArgb(242, 242, 242)))
+                using (var runnerPen = new Pen(Color.FromArgb(24, 24, 24), Math.Max(2f, cell * 0.055f)))
+                using (var dotBrush = new SolidBrush(Color.FromArgb(24, 24, 24)))
                 {
                     g.FillEllipse(runnerBrush, rcx - rrad, rcy - rrad, rrad * 2f, rrad * 2f);
                     g.DrawEllipse(runnerPen, rcx - rrad * 0.72f, rcy - rrad * 0.72f, rrad * 1.44f, rrad * 1.44f);
@@ -704,9 +704,9 @@ namespace BluetoothChat.Controls
                 float irad = cell * 0.35f;
                 using (var shadow = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
                     g.FillEllipse(shadow, icx - irad, icy - irad + cell * 0.04f, irad * 2f, irad * 2f);
-                using (var itBrush = new SolidBrush(Color.FromArgb(239, 68, 68)))
-                using (var itPen = new Pen(Color.FromArgb(254, 226, 226), Math.Max(2f, cell * 0.055f)))
-                using (var coreBrush = new SolidBrush(Color.FromArgb(254, 226, 226)))
+                using (var itBrush = new SolidBrush(Color.FromArgb(40, 40, 40)))
+                using (var itPen = new Pen(Color.FromArgb(245, 245, 245), Math.Max(2f, cell * 0.055f)))
+                using (var coreBrush = new SolidBrush(Color.FromArgb(245, 245, 245)))
                 {
                     g.FillEllipse(itBrush, icx - irad, icy - irad, irad * 2f, irad * 2f);
                     g.DrawEllipse(itPen, icx - irad * 0.70f, icy - irad * 0.70f, irad * 1.40f, irad * 1.40f);

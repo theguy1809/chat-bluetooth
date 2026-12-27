@@ -12,7 +12,7 @@ namespace BluetoothChat.Controls
         private Color _dotColor = Theme.TextFaint;
         private Color _fillColor = Theme.Surface2;
         private Color _pillBorder = Theme.Border;
-        private readonly Font _font = new Font("Segoe UI", 8.25F, FontStyle.Bold, GraphicsUnit.Point);
+        private readonly Font _font = Theme.Ui(8.25F, FontStyle.Bold);
 
         public override string Text
         {
@@ -73,7 +73,8 @@ namespace BluetoothChat.Controls
             using (var brush = new SolidBrush(_dotColor)) g.FillEllipse(brush, dotRect);
 
             var textRect = new Rectangle((int)(24f * scale), 0, Math.Max(0, Width - (int)(32f * scale)), Height);
-            TextRenderer.DrawText(g, _text, _font, textRect, Theme.Text,
+            Color textColor = _fillColor.A > 180 ? Theme.ContrastText(_fillColor) : Theme.Text;
+            TextRenderer.DrawText(g, _text, _font, textRect, textColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                 TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }

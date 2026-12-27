@@ -126,6 +126,8 @@ namespace BluetoothChat.Forms
             btnDisconnect.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             devButtonsPanel.Resize += (s, e) => LayoutSidebarButtons();
             chButtonsPanel.Resize += (s, e) => LayoutSidebarButtons();
+            lvDevices.ClientSizeChanged += (s, e) => LayoutSidebarColumns();
+            lvChannels.ClientSizeChanged += (s, e) => LayoutSidebarColumns();
 
             this.Shown += (s, e) => OnFirstShown();
             this.Resize += (s, e) => LayoutChrome();
@@ -152,24 +154,10 @@ namespace BluetoothChat.Forms
 
         // ------------------------------------------------------------- lifecycle
 
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-
-            // Ask DWM for a dark title bar (Windows 10 2004+ uses 20, 1809/1903 uses 19).
-            try
-            {
-                int enabled = 1;
-                if (DwmSetWindowAttribute(Handle, 20, ref enabled, sizeof(int)) != 0)
-                    DwmSetWindowAttribute(Handle, 19, ref enabled, sizeof(int));
-            }
-            catch
-            {
-                // Cosmetic only.
-            }
+            Theme.ApplyDarkTitleBar(this);
         }
 
         private void ApplySavedWindowSize()
@@ -785,10 +773,19 @@ namespace BluetoothChat.Forms
             }
         }
 
+        private bool _layingOutSidebarColumns;
+
         private void LayoutSidebarColumns()
         {
             if (!IsHandleCreated || lvChannels == null || lvDevices == null) return;
+            if (_layingOutSidebarColumns) return;
+            _layingOutSidebarColumns = true;
+            try { LayoutSidebarColumnsCore(); }
+            finally { _layingOutSidebarColumns = false; }
+        }
 
+        private void LayoutSidebarColumnsCore()
+        {
             int chTotal = lvChannels.ClientSize.Width;
             if (chTotal > Px(160))
             {
@@ -934,16 +931,16 @@ namespace BluetoothChat.Forms
             int w = chatHeaderPanel.ClientSize.Width;
             if (w <= 0) return;
 
-            int x = Px(18);
+            int x = Px(20);
             int typingW = Math.Min(Px(300), Math.Max(Px(130), w / 3));
-            lblTyping.Location = new Point(Math.Max(0, w - x - typingW), Px(18));
+            lblTyping.Location = new Point(Math.Max(0, w - x - typingW), Px(21));
             lblTyping.Size = new Size(typingW, Px(26));
 
             int titleW = Math.Max(Px(120), lblTyping.Left - x - Px(12));
-            lblChatTitle.Location = new Point(x, Px(8));
-            lblChatTitle.Size = new Size(titleW, Px(26));
+            lblChatTitle.Location = new Point(x, Px(10));
+            lblChatTitle.Size = new Size(titleW, Px(28));
 
-            lblChatSubtitle.Location = new Point(x, Px(34));
+            lblChatSubtitle.Location = new Point(x, Px(39));
             lblChatSubtitle.Size = new Size(Math.Max(Px(120), w - x * 2), Px(18));
             lblChatSubtitle.AutoEllipsis = true;
         }
@@ -1658,9 +1655,9 @@ namespace BluetoothChat.Forms
             if (!_adapterAvailable)
             {
                 healthPill.Text = Loc.PillBluetoothOff;
-                healthPill.DotColor = Theme.Red;
-                healthPill.FillColor = Color.FromArgb(46, 22, 28);
-                healthPill.PillBorder = Color.FromArgb(120, 52, 64);
+                healthPill.DotColor = Theme.TextFaint;
+                healthPill.FillColor = Theme.Surface2;
+                healthPill.PillBorder = Theme.Border;
             }
             else if (_server.IsListening && peers > 0)
             {
@@ -1692,9 +1689,10 @@ namespace BluetoothChat.Forms
 
         private void ApplyHealthyPill()
         {
-            healthPill.DotColor = Theme.Green;
-            healthPill.FillColor = Color.FromArgb(13, 42, 36);
-            healthPill.PillBorder = Color.FromArgb(26, 94, 74);
+            // Active state is the one bright white capsule in the header; text turns black.
+            healthPill.DotColor = Theme.TextOnAccent;
+            healthPill.FillColor = Theme.Accent;
+            healthPill.PillBorder = Theme.Accent;
         }
 
         private void UpdateMacBar()

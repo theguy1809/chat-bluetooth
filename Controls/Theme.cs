@@ -1,60 +1,66 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 namespace BluetoothChat.Controls
 {
-    /// <summary>Colours, fonts and drawing helpers shared by the custom controls.</summary>
+    /// <summary>
+    /// Monochrome, Apple-inspired design tokens. Pure black backdrop, layered dark greys for
+    /// cards and controls, white primary actions and one soft semibold type scale.
+    /// </summary>
     internal static class Theme
     {
-        // Calm graphite surfaces with a single muted steel-blue accent.
-        public static readonly Color Bg = Color.FromArgb(16, 18, 21);            // window / sidebar backdrop
-        public static readonly Color Header = Color.FromArgb(18, 20, 24);        // top bar
-        public static readonly Color ChatBg = Color.FromArgb(20, 23, 27);        // transcript card
-        public static readonly Color Surface = Color.FromArgb(25, 28, 33);       // cards
-        public static readonly Color Surface2 = Color.FromArgb(33, 37, 44);      // raised / hover
-        public static readonly Color Surface3 = Color.FromArgb(43, 48, 57);      // active / chips
-        public static readonly Color InputBg = Color.FromArgb(21, 24, 29);
-        public static readonly Color Border = Color.FromArgb(48, 54, 64);
-        public static readonly Color BorderSoft = Color.FromArgb(35, 40, 48);
-        public static readonly Color Selection = Color.FromArgb(45, 61, 82);
+        // Surfaces (pure black backdrop, layered neutral greys)
+        public static readonly Color Bg = Color.FromArgb(0, 0, 0);              // window / sidebar backdrop
+        public static readonly Color Header = Color.FromArgb(0, 0, 0);          // top bar
+        public static readonly Color ChatBg = Color.FromArgb(14, 14, 14);       // transcript card
+        public static readonly Color Surface = Color.FromArgb(24, 24, 24);      // cards / sheets
+        public static readonly Color Surface2 = Color.FromArgb(36, 36, 36);     // raised / controls
+        public static readonly Color Surface3 = Color.FromArgb(56, 56, 56);     // active / hover
+        public static readonly Color InputBg = Color.FromArgb(28, 28, 28);      // fields
+        public static readonly Color Border = Color.FromArgb(56, 56, 56);
+        public static readonly Color BorderSoft = Color.FromArgb(36, 36, 36);
+        public static readonly Color Selection = Color.FromArgb(62, 62, 62);
 
         // Text
-        public static readonly Color Text = Color.FromArgb(228, 231, 236);
-        public static readonly Color TextMuted = Color.FromArgb(152, 160, 173);
-        public static readonly Color TextFaint = Color.FromArgb(104, 113, 127);
-        public static readonly Color TextOnAccent = Color.FromArgb(245, 247, 250);
+        public static readonly Color Text = Color.FromArgb(245, 245, 245);
+        public static readonly Color TextMuted = Color.FromArgb(160, 160, 160);
+        public static readonly Color TextFaint = Color.FromArgb(108, 108, 108);
+        public static readonly Color TextOnAccent = Color.FromArgb(0, 0, 0);
 
-        // Accents & status
-        public static readonly Color Accent = Color.FromArgb(78, 113, 150);
-        public static readonly Color AccentLight = Color.FromArgb(143, 178, 214);
-        public static readonly Color AccentDark = Color.FromArgb(62, 94, 128);
-        public static readonly Color AccentDeep = Color.FromArgb(52, 80, 108);
-        public static readonly Color AccentSoft = Color.FromArgb(37, 51, 68);
-        public static readonly Color Green = Color.FromArgb(111, 174, 143);
-        public static readonly Color GreenDeep = Color.FromArgb(43, 97, 76);
-        public static readonly Color Amber = Color.FromArgb(201, 160, 91);
-        public static readonly Color Red = Color.FromArgb(201, 106, 106);
-        public static readonly Color RedDeep = Color.FromArgb(111, 39, 42);
-        public static readonly Color LinkBlue = Color.FromArgb(143, 178, 214);
+        // Accents & status (strictly greyscale: white marks the active/positive state)
+        public static readonly Color Accent = Color.FromArgb(255, 255, 255);
+        public static readonly Color AccentLight = Color.FromArgb(245, 245, 245);
+        public static readonly Color AccentDark = Color.FromArgb(214, 214, 214);
+        public static readonly Color AccentDeep = Color.FromArgb(190, 190, 190);
+        public static readonly Color AccentSoft = Color.FromArgb(46, 46, 46);
+        public static readonly Color Green = Color.FromArgb(255, 255, 255);
+        public static readonly Color GreenDeep = Color.FromArgb(82, 82, 82);
+        public static readonly Color Amber = Color.FromArgb(190, 190, 190);
+        public static readonly Color Red = Color.FromArgb(232, 232, 232);
+        public static readonly Color RedDeep = Color.FromArgb(72, 72, 72);
+        public static readonly Color LinkBlue = Color.FromArgb(245, 245, 245);
 
         // Bubbles
-        public static readonly Color BubbleOther = Color.FromArgb(33, 38, 46);
-        public static readonly Color BubbleOtherBorder = Color.FromArgb(49, 56, 68);
-        public static readonly Color BubbleHistory = Color.FromArgb(26, 30, 36);
-        public static readonly Color BubbleOwnBorder = Color.FromArgb(100, 138, 176);
+        public static readonly Color BubbleOther = Color.FromArgb(30, 30, 30);
+        public static readonly Color BubbleOtherBorder = Color.FromArgb(48, 48, 48);
+        public static readonly Color BubbleHistory = Color.FromArgb(21, 21, 21);
+        public static readonly Color BubbleOwnBorder = Color.FromArgb(245, 245, 245);
 
-        /// <summary>Avatar / sender-name colours, picked deterministically from the sender name.</summary>
+        /// <summary>Greyscale avatar / sender tones, picked deterministically from the sender name.</summary>
         public static readonly Color[] SenderPalette =
         {
-            Color.FromArgb(176, 138, 78),   // amber
-            Color.FromArgb(103, 158, 128),  // green
-            Color.FromArgb(172, 123, 140),  // rose
-            Color.FromArgb(140, 126, 184),  // violet
-            Color.FromArgb(96, 155, 170),   // teal
-            Color.FromArgb(184, 126, 90),   // orange
-            Color.FromArgb(140, 155, 100),  // olive
-            Color.FromArgb(112, 143, 184)   // blue
+            Color.FromArgb(245, 245, 245),  // white
+            Color.FromArgb(209, 209, 209),  // silver
+            Color.FromArgb(178, 178, 178),  // light grey
+            Color.FromArgb(226, 226, 226),  // mist
+            Color.FromArgb(160, 160, 160),  // mid grey
+            Color.FromArgb(232, 232, 232),  // pale
+            Color.FromArgb(190, 190, 190),  // ash
+            Color.FromArgb(200, 200, 200)   // stone
         };
 
         public static readonly string[] Emojis =
@@ -67,9 +73,67 @@ namespace BluetoothChat.Controls
             "📎", "📁", "💻", "📱", "🚀", "🌙", "☀️", "🌈", "🍀", "⚡", "✅", "❌"
         };
 
+        // Always use one variable-capable family and request its bold weight. Separate
+        // "Segoe UI Semibold" families render as a substituted face on some Windows builds.
+        private static readonly string RegularFamily = ResolveFamily("Segoe UI Variable Text", "Segoe UI");
+
+        private static string ResolveFamily(params string[] candidates)
+        {
+            try
+            {
+                using (var installed = new InstalledFontCollection())
+                {
+                    var names = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (FontFamily family in installed.Families) names.Add(family.Name);
+                    foreach (string candidate in candidates)
+                    {
+                        if (names.Contains(candidate)) return candidate;
+                    }
+                }
+            }
+            catch
+            {
+                // Font enumeration is best-effort; the Segoe UI fallback always exists on Windows.
+            }
+            return "Segoe UI";
+        }
+
+        /// <summary>Single type helper so every control picks up the Apple-like semibold hierarchy.</summary>
         public static Font Ui(float points, FontStyle style = FontStyle.Regular)
         {
-            return new Font("Segoe UI", points, style, GraphicsUnit.Point);
+            return new Font(RegularFamily, points, style, GraphicsUnit.Point);
+        }
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        /// <summary>Paints the native caption in pure black with light text so it blends into the app chrome.</summary>
+        public static void ApplyDarkTitleBar(Form form)
+        {
+            if (form == null || !form.IsHandleCreated) return;
+            try
+            {
+                int enabled = 1;
+                if (DwmSetWindowAttribute(form.Handle, 20, ref enabled, sizeof(int)) != 0)
+                    DwmSetWindowAttribute(form.Handle, 19, ref enabled, sizeof(int));
+
+                // Windows 11 caption colour overrides (COLORREF is 0x00BBGGRR). Older builds ignore these.
+                int caption = 0x00000000; // black
+                int captionText = 0x00F5F5F5; // near-white (#F5F5F5)
+                DwmSetWindowAttribute(form.Handle, 35, ref caption, sizeof(int));
+                DwmSetWindowAttribute(form.Handle, 36, ref captionText, sizeof(int));
+            }
+            catch
+            {
+                // Cosmetic only.
+            }
+        }
+
+        /// <summary>Black or white text for legible labels on any greyscale swatch.</summary>
+        public static Color ContrastText(Color color)
+        {
+            int luminance = (color.R * 299 + color.G * 587 + color.B * 114) / 1000;
+            return luminance >= 150 ? Color.FromArgb(0, 0, 0) : Color.FromArgb(255, 255, 255);
         }
 
         public static Color WithAlpha(Color color, int alpha)

@@ -1,4 +1,4 @@
-# Bluetooth Chat 1.7
+# Bluetooth Chat 1.8
 
 A Windows chat, file-transfer and mini-game app that works over classic Bluetooth RFCOMM.
 No Wi-Fi, router or internet connection is needed for chatting, files or games. Two PCs — or
@@ -6,12 +6,13 @@ one PC with the built-in **Demo Peer** — can chat in a public room, open priva
 files up to 10 MB, and play **Chess**, **Caro**, **Tag** or **Sabotage**.
 
 Built with C# / WinForms on .NET 8. Ships as a single self-contained `BluetoothChat.exe` for
-Windows 10/11 x64, so there is no runtime or installer to install. Version 1.7 adds Sabotage
-and a calmer, plainer interface.
+Windows 10/11 x64, so there is no runtime or installer to install. Version 1.8 introduces an
+Apple-inspired monochrome interface: pure black canvas, layered greys, white primary actions,
+softly rounded cards and pills, and restrained typography across chat, files and every game.
 
 ## Download and run
 
-1. Download `BluetoothChat-1.7-win-x64.exe` from
+1. Download `BluetoothChat-1.8-win-x64.exe` from
    [Releases](https://github.com/theguy1809/chat-bluetooth/releases/latest).
 2. Double-click it. Windows SmartScreen may ask for confirmation because the exe is not
    code-signed.
@@ -46,7 +47,8 @@ No admin rights, no .NET installation and no network access are required for Blu
 - **File transfer** — drag and drop files up to 10 MB; chunked at 32 KB with progress,
   delivery states, and a Retry button on failed cards.
 - **Typing indicators** — shown only to peers that advertise the `typing` capability.
-- **Dark interface** — custom-drawn transcript with emoji picker, link detection, file
+- **Monochrome interface** — pure black canvas, layered greys, white key actions, rounded
+  cards and pill controls, custom-drawn transcript with emoji picker, link detection, file
   preview cards, high-DPI support and a single-file build.
 - **English / Tiếng Việt** — live language toggle in the top bar; remembers your choice.
 - **Demo Peer** — a local loopback peer for trying chat, typing, files and all four games on
@@ -79,7 +81,7 @@ invites first; the host runs the match and every other player joins the lobby.
   peer plus Pip and Nova, up to the six-player cap) so you can play alone.
 - **Map** — nine rooms in a 3×3 grid: Bridge, Reactor, Medbay / Cargo, Hub, Lab / Engine,
   Comms, Armory. Click an adjacent room to move. All players start in the Hub.
-- **Crew** — each crew player has three tasks. A yellow dot marks rooms with a task for you;
+- **Crew** — each crew player has three tasks. A bright dot marks rooms with a task for you;
   stand in that room and press **Do task** to play a short symbol sequence. Doing all tasks
   wins for the crew.
 - **Saboteur** — the saboteur sees the same task list as a cover, but their tasks do not count
@@ -141,8 +143,8 @@ dotnet publish -c Release -r win-x64 --self-contained true `
 ```
 
 The result is `bin\Release\net8.0-windows\win-x64\publish\BluetoothChat.exe`, which can be
-renamed to `BluetoothChat-1.7-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
-to a GitHub release with a matching version tag (for example `v1.7`): the auto-updater compares
+renamed to `BluetoothChat-1.8-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
+to a GitHub release with a matching version tag (for example `v1.8`): the auto-updater compares
 that tag with the app version, downloads the `*-win-x64.exe` asset and verifies its SHA-256
 digest (the GitHub asset `digest`, or a `SHA256: <hex>` line in the release notes).
 
@@ -156,7 +158,7 @@ Setup using the exe as the only payload.
 
 - One-line JSON frames over RFCOMM; the public room uses `scope=PUBLIC`, private, typing and
   game messages use `scope=PRIVATE` with the target peer id.
-- Capabilities are advertised in `HELLO` / `NICK` (`typing,games,sabotage` in v1.7). The game
+- Capabilities are advertised in `HELLO` / `NICK` (`typing,games,sabotage` since v1.7). The game
   room filters opponents by capability: Sabotage needs `sabotage`, the board games need
   `games`. Unknown fields and unknown frame types are ignored by older versions.
 - File bodies are streamed as 32 KB chunks after the `FILE` header; transfers are verified by
