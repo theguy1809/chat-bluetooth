@@ -116,7 +116,7 @@ namespace BluetoothChat
         }
 
         // ---------------------------------------------------------------- tooltips
-        public static string TtScan { get { return P("Read the Windows Bluetooth device cache", "Đọc danh sách thiết bị Bluetooth mà Windows đã biết"); } }
+        public static string TtScan { get { return P("Find paired and nearby discoverable Bluetooth devices", "Tìm thiết bị Bluetooth đã ghép đôi và ở gần"); } }
         public static string TtListen { get { return P("Open or close the RFCOMM listener so the other PC can connect", "Mở hoặc đóng kênh lắng nghe RFCOMM để máy kia có thể kết nối"); } }
         public static string TtAutoJoin { get { return P("Try known devices in order until one answers as a chat peer", "Thử kết nối lần lượt các thiết bị đã biết cho tới khi gặp máy đang mở ứng dụng"); } }
         public static string TtJoinMac { get { return P("Connect directly to a peer by its Bluetooth MAC address", "Kết nối trực tiếp tới máy kia bằng địa chỉ MAC Bluetooth"); } }
@@ -140,7 +140,7 @@ namespace BluetoothChat
 
         // ---------------------------------------------------------------- sidebar
         public static string DevicesTitle { get { return P("Bluetooth devices", "Thiết bị Bluetooth"); } }
-        public static string DevicesSubtitle { get { return P("Windows device cache", "Danh sách của Windows"); } }
+        public static string DevicesSubtitle { get { return P("Paired & nearby", "Đã ghép & ở gần"); } }
         public static string RoomsTitle { get { return P("Rooms & peers", "Phòng & máy"); } }
         public static string ColDevice { get { return P("Device", "Thiết bị"); } }
         public static string ColAddress { get { return P("Address", "Địa chỉ"); } }
@@ -305,12 +305,12 @@ namespace BluetoothChat
                      "Tự động lắng nghe thất bại: " + message + " Hãy bật Bluetooth rồi nhấn Lắng nghe.");
         }
         public static string BluetoothError(string message) { return P("Bluetooth error: " + message, "Lỗi Bluetooth: " + message); }
-        public static string ReadingDevices { get { return P("Reading the Bluetooth device list...", "Đang đọc danh sách thiết bị Bluetooth..."); } }
+        public static string ReadingDevices { get { return P("Scanning for Bluetooth devices...", "Đang quét thiết bị Bluetooth..."); } }
         public static string NoKnownDevices
         {
-            get { return P("No known Bluetooth devices. Pair the other PC in Windows Settings, then scan again.", "Không tìm thấy thiết bị Bluetooth nào. Hãy ghép đôi máy kia trong Cài đặt Windows rồi quét lại."); }
+            get { return P("No Bluetooth devices found. Turn Bluetooth on, make the other PC discoverable, then scan again.", "Không tìm thấy thiết bị Bluetooth nào. Hãy bật Bluetooth, bật cho phép tìm thấy trên máy kia rồi quét lại."); }
         }
-        public static string ScanComplete(int count) { return P("Scan complete: " + count + " device(s) known to Windows.", "Quét xong: Windows đã biết " + count + " thiết bị."); }
+        public static string ScanComplete(int count) { return P("Scan complete: " + count + " device(s) found.", "Quét xong: tìm thấy " + count + " thiết bị."); }
         public static string ScanFailed(string message) { return P("Scan failed: " + message, "Quét thất bại: " + message); }
         public static string SelectDeviceFirst { get { return P("Select a Bluetooth device first.", "Hãy chọn một thiết bị Bluetooth trước."); } }
         public static string ConnectingTo(string name, string address) { return P("Connecting to " + name + " (" + address + ")...", "Đang kết nối tới " + name + " (" + address + ")..."); }
@@ -801,7 +801,7 @@ namespace BluetoothChat
             {
                 return P(
                     "1. Turn Bluetooth on for both PCs (Windows Settings → Bluetooth & devices).\n\n" +
-                    "2. Pair the two PCs once: select the other PC in \"Bluetooth devices\" and click \"Pair Selected\", or pair them in Windows Settings.\n\n" +
+                    "2. Pair the two PCs once: make the other PC discoverable (Windows Settings → Bluetooth & devices → Advanced), click \"Scan Devices\", select the other PC and click \"Pair Selected\" — or pair them in Windows Settings.\n\n" +
                     "3. On one PC click \"Listen\". On the other PC select the first PC and click \"Connect\", or use \"Join by MAC…\" with the other PC's MAC address (shown in the bar under the buttons).\n\n" +
                     "4. To try the app on a single PC, click \"Add Demo Peer\".\n\n" +
                     "5. Click \"Games\" to play Chess, Caro, Tag or Sabotage with a connected peer. Sabotage is a hidden-role game for 3–6 players; invite players into the lobby and the host starts the round. With the Demo Peer, Sabotage fills the lobby with bots so you can try it alone.\n\n" +
@@ -809,7 +809,7 @@ namespace BluetoothChat
                     "Messages in \"Public Room\" reach every connected peer. Click a peer in \"Rooms & peers\" for a private chat.\n\n" +
                     "Tips: Enter sends a message, Shift+Enter adds a new line. Drag a file (up to 10 MB) onto the window to send it. Use the EN / VI button to switch between English and Tiếng Việt.",
                     "1. Bật Bluetooth trên cả hai máy (Cài đặt Windows → Bluetooth & thiết bị).\n\n" +
-                    "2. Ghép đôi hai máy một lần: chọn máy kia trong \"Thiết bị Bluetooth\" rồi nhấn \"Ghép đôi\", hoặc ghép đôi trong Cài đặt Windows.\n\n" +
+                    "2. Ghép đôi hai máy một lần: bật cho phép tìm thấy trên máy kia (Cài đặt Windows → Bluetooth & thiết bị → Nâng cao), nhấn \"Quét thiết bị\", chọn máy kia rồi nhấn \"Ghép đôi\" — hoặc ghép đôi trong Cài đặt Windows.\n\n" +
                     "3. Trên một máy nhấn \"Lắng nghe\". Trên máy còn lại chọn máy đầu và nhấn \"Kết nối\", hoặc dùng \"Kết nối bằng MAC…\" với địa chỉ MAC của máy kia (hiển thị trên thanh dưới các nút).\n\n" +
                     "4. Muốn dùng thử trên một máy, hãy nhấn \"Thêm máy Demo\".\n\n" +
                     "5. Nhấn \"Trò chơi\" để chơi Cờ vua, Caro, Đuổi bắt hoặc Sabotage với máy đang kết nối. Sabotage là trò chơi ẩn vai cho 3–6 người: mời người chơi vào phòng chờ rồi chủ phòng bắt đầu. Với máy Demo, Sabotage sẽ thêm bot vào phòng để bạn chơi thử một mình.\n\n" +

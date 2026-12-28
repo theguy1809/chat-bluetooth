@@ -1,4 +1,4 @@
-# Bluetooth Chat 1.8
+# Bluetooth Chat 1.9
 
 A Windows chat, file-transfer and mini-game app that works over classic Bluetooth RFCOMM.
 No Wi-Fi, router or internet connection is needed for chatting, files or games. Two PCs — or
@@ -6,13 +6,14 @@ one PC with the built-in **Demo Peer** — can chat in a public room, open priva
 files up to 10 MB, and play **Chess**, **Caro**, **Tag** or **Sabotage**.
 
 Built with C# / WinForms on .NET 8. Ships as a single self-contained `BluetoothChat.exe` for
-Windows 10/11 x64, so there is no runtime or installer to install. Version 1.8 introduces an
-Apple-inspired monochrome interface: pure black canvas, layered greys, white primary actions,
-softly rounded cards and pills, and restrained typography across chat, files and every game.
+Windows 10/11 x64, so there is no runtime or installer to install. Version 1.9 keeps the
+Apple-inspired monochrome interface and fixes the popup crash when picking an emoji or a game
+opponent, adds nearby Bluetooth discovery, and makes Windows 10 ↔ Windows 11 RFCOMM listening
+and connecting more reliable.
 
 ## Download and run
 
-1. Download `BluetoothChat-1.8-win-x64.exe` from
+1. Download `BluetoothChat-1.9-win-x64.exe` from
    [Releases](https://github.com/theguy1809/chat-bluetooth/releases/latest).
 2. Double-click it. Windows SmartScreen may ask for confirmation because the exe is not
    code-signed.
@@ -120,6 +121,11 @@ Older app versions simply ignore these game frames.
 The top bar also contains **Help** (in-app connection steps), the **EN / VI** language toggle
 and a **sound** toggle. Preferences are saved to `%LocalAppData%\BluetoothChat\settings.json`.
 
+**Scan Devices** now lists both paired devices and nearby discoverable classic-Bluetooth
+devices. On the other PC, turn on discoverability in Windows Settings → Bluetooth & devices →
+Advanced while pairing. If a connection still fails, `%LocalAppData%\BluetoothChat\diagnostics.log`
+records the scan, pairing and RFCOMM channel results for troubleshooting.
+
 ## Build from source
 
 Requirements: Windows 10/11 and the .NET 8 SDK.
@@ -143,8 +149,8 @@ dotnet publish -c Release -r win-x64 --self-contained true `
 ```
 
 The result is `bin\Release\net8.0-windows\win-x64\publish\BluetoothChat.exe`, which can be
-renamed to `BluetoothChat-1.8-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
-to a GitHub release with a matching version tag (for example `v1.8`): the auto-updater compares
+renamed to `BluetoothChat-1.9-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
+to a GitHub release with a matching version tag (for example `v1.9`): the auto-updater compares
 that tag with the app version, downloads the `*-win-x64.exe` asset and verifies its SHA-256
 digest (the GitHub asset `digest`, or a `SHA256: <hex>` line in the release notes).
 

@@ -13,7 +13,7 @@ namespace BluetoothChat
         public const int PingIntervalSeconds = 12;
         public const int PeerTimeoutSeconds = 36;
         public const int MaintenanceIntervalMs = 5000;
-        public const int ConnectTimeoutMs = 20000;
+        public const int ConnectTimeoutMs = 25000;
 
         public const int DedupCacheSize = 1000;
         public static readonly TimeSpan DedupTtl = TimeSpan.FromMinutes(10);
@@ -31,7 +31,7 @@ namespace BluetoothChat
 
         // ---- automatic reconnection of dropped outbound peers ----
         public static readonly int[] ReconnectDelaysMs = { 1500, 3500, 7000, 12000, 18000 };
-        public const int ReconnectAttemptTimeoutMs = 8000;
+        public const int ReconnectAttemptTimeoutMs = 15000;
 
         public static string AppDataDir { get; } =
             System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BluetoothChat");

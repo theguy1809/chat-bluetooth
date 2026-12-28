@@ -53,6 +53,7 @@ namespace BluetoothChat.Forms
         private bool _transferring;
         private bool _autoJoining;
         private bool _pairing;
+        private bool _listenStoppedByUser;
         private bool _suppressSelection;
         private bool _shuttingDown;
         private bool _firstShownHandled;
@@ -192,16 +193,7 @@ namespace BluetoothChat.Forms
 
             if (_prefs.AutoListen && !_server.IsListening)
             {
-                try
-                {
-                    _server.StartListening();
-                    btnListen.Text = Loc.StopListening;
-                    SetStatus(Loc.ListeningAuto(_server.ListeningChannel));
-                }
-                catch (Exception ex)
-                {
-                    SetStatus(Loc.AutoListenFailed(ex.Message));
-                }
+                TryStartAutoListen();
                 UpdateAdapterState();
                 UpdateChatHeader();
                 UpdateComposerState();
@@ -251,6 +243,12 @@ namespace BluetoothChat.Forms
                 if (nowAvailable != _adapterAvailable)
                 {
                     UpdateAdapterState();
+                    // If the app started before the Bluetooth radio was ready, open the
+                    // auto-listen socket now instead of waiting for a manual Listen click.
+                    if (nowAvailable && _prefs.AutoListen && !_server.IsListening && !_listenStoppedByUser)
+                    {
+                        TryStartAutoListen();
+                    }
                     UpdateChatHeader();
                     UpdateComposerState();
                 }
@@ -1379,6 +1377,7 @@ namespace BluetoothChat.Forms
 
         private void HandlePeerConnected(PeerSession peer)
         {
+            DiagLog.Write("peer", "connected " + peer.Nickname + " (" + peer.PeerId + ") inbound=" + peer.IsInbound);
             string address = ChannelAddress(peer);
             Channel channel = GetOrCreateChannel(peer.PeerId, peer.Nickname, address, false);
             channel.IsOnline = true;
@@ -1415,6 +1414,7 @@ namespace BluetoothChat.Forms
 
         private void HandlePeerDisconnected(string peerId, string reason)
         {
+            DiagLog.Write("peer", "disconnected " + peerId + ": " + reason);
             Channel channel = GetChannel(peerId);
             string name = channel != null ? channel.Title : peerId;
 
@@ -1789,10 +1789,12 @@ namespace BluetoothChat.Forms
                 }
                 lvDevices.EndUpdate();
 
+                DiagLog.Write("scan", "complete: " + devices.Count + " device(s)");
                 SetStatus(devices.Count == 0 ? Loc.NoKnownDevices : Loc.ScanComplete(devices.Count));
             }
             catch (Exception ex)
             {
+                DiagLog.Write("scan", "failed: " + ex.Message);
                 SetStatus(Loc.ScanFailed(ex.Message));
             }
             finally
@@ -1829,10 +1831,12 @@ namespace BluetoothChat.Forms
             try
             {
                 await _server.ConnectAsync(device.Address);
+                DiagLog.Write("connect", "ok " + device.Name + " " + device.AddressText);
                 SetStatus(Loc.ConnectedToShort(device.Name));
             }
             catch (Exception ex)
             {
+                DiagLog.Write("connect", "failed " + device.Name + " " + device.AddressText + ": " + ex.Message);
                 string message = ex.Message;
                 if (message.IndexOf("authenticat", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     message.IndexOf("pair", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -1868,13 +1872,19 @@ namespace BluetoothChat.Forms
             try
             {
                 PairingOutcome outcome = await BluetoothPairing.PairAsync(Handle, device.Address, device.Name);
+                DiagLog.Write("pair", device.Name + " " + device.AddressText + ": success=" + outcome.Success + " " + outcome.Message);
                 SetStatus(outcome.Message);
 
                 if (outcome.Success)
+                {
+                    // Give the stack a moment to finish storing the link key before RFCOMM connect.
+                    try { await Task.Delay(800); } catch { }
                     await ConnectSelectedDeviceAsync();
+                }
             }
             catch (Exception ex)
             {
+                DiagLog.Write("pair", device.Name + " " + device.AddressText + ": exception " + ex.Message);
                 SetStatus(Loc.PairingFailed(ex.Message));
             }
             finally
@@ -1891,23 +1901,45 @@ namespace BluetoothChat.Forms
             return lvDevices.SelectedItems[0].Tag as DiscoveredDevice;
         }
 
+        private void TryStartAutoListen()
+        {
+            if (_prefs == null || !_prefs.AutoListen || _listenStoppedByUser || _server.IsListening) return;
+
+            try
+            {
+                _server.StartListening();
+                btnListen.Text = Loc.StopListening;
+                SetStatus(Loc.ListeningAuto(_server.ListeningChannel));
+            }
+            catch (Exception ex)
+            {
+                DiagLog.Write("listen", "auto-listen failed: " + ex.Message);
+                SetStatus(Loc.AutoListenFailed(ex.Message));
+            }
+        }
+
         private void btnListen_Click(object sender, EventArgs e)
         {
             try
             {
                 if (_server.IsListening)
                 {
+                    _listenStoppedByUser = true;
                     _server.StopListening();
+                    DiagLog.Write("listen", "stopped by user");
                     btnListen.Text = Loc.Listen;
                 }
                 else
                 {
+                    _listenStoppedByUser = false;
                     _server.StartListening();
+                    DiagLog.Write("listen", "started on channel " + _server.ListeningChannel);
                     btnListen.Text = Loc.StopListening;
                 }
             }
             catch (Exception ex)
             {
+                DiagLog.Write("listen", "failed: " + ex.Message);
                 SetStatus(Loc.BluetoothError(ex.Message));
                 btnListen.Text = _server.IsListening ? Loc.StopListening : Loc.Listen;
             }
@@ -1979,10 +2011,12 @@ namespace BluetoothChat.Forms
                 {
                     BluetoothAddress address = BluetoothAddress.Parse(formatted);
                     await _server.ConnectAsync(address);
+                    DiagLog.Write("connect", "join-by-mac ok " + formatted);
                     SetStatus(Loc.ConnectedToShort(formatted));
                 }
                 catch (Exception ex)
                 {
+                    DiagLog.Write("connect", "join-by-mac failed " + formatted + ": " + ex.Message);
                     SetStatus(Loc.JoinFailed(ex.Message));
                 }
                 finally
@@ -2039,7 +2073,7 @@ namespace BluetoothChat.Forms
                     SetStatus(Loc.AutoJoinTrying(device.Name, device.AddressText));
                     try
                     {
-                        await _server.ConnectAsync(device.Address, 8000);
+                        await _server.ConnectAsync(device.Address, 10000);
                     }
                     catch
                     {

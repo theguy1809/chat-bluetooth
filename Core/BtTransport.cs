@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using InTheHand.Net;
@@ -24,8 +25,27 @@ namespace BluetoothChat
         public const int AfBth = 32;
         public const int BtProtoRfcomm = 3;
 
-        /// <summary>Channels tried in order by the listener and by every outgoing connection.</summary>
-        public static readonly int[] ChannelCandidates = { 15, 16, 17, 18, 19 };
+        /// <summary>
+        /// Channels tried in order by the listener and by every outgoing connection.
+        /// 15-19 are the preferred channels; the rest are a fallback for Windows builds
+        /// that already have several RFCOMM server channels reserved. Channel 1 is omitted
+        /// because Windows normally keeps it for SDP.
+        /// </summary>
+        public static readonly int[] ChannelCandidates = BuildChannelCandidates();
+
+        private static int[] BuildChannelCandidates()
+        {
+            var channels = new List<int>();
+            for (int c = 15; c <= 19; c++) channels.Add(c);
+            for (int c = 2; c <= 14; c++) channels.Add(c);
+            for (int c = 20; c <= 30; c++) channels.Add(c);
+            return channels.ToArray();
+        }
+
+        public static string ChannelRangeText
+        {
+            get { return "15-19, 2-14, 20-30"; }
+        }
 
         public static Socket CreateSocket()
         {
@@ -49,6 +69,7 @@ namespace BluetoothChat
                     socket.Bind(new BluetoothEndPoint(BluetoothAddress.None, Guid.Empty, candidate));
                     socket.Listen(8);
                     channel = candidate;
+                    DiagLog.Write("rfcomm", "listening on channel " + candidate);
                     return socket;
                 }
                 catch (Exception ex)
@@ -58,6 +79,7 @@ namespace BluetoothChat
                 }
             }
 
+            DiagLog.Write("rfcomm", "listener failed on all channels: " + error);
             return null;
         }
 
@@ -112,8 +134,10 @@ namespace BluetoothChat
         }
 
         /// <summary>
-        /// Tries every candidate channel and returns the first connected socket.
-        /// A channel with no listener fails immediately, so the scan is fast.
+        /// Tries candidate channels and returns the first connected socket.
+        /// A wrong channel normally fails quickly once the ACL link is up, so the first
+        /// candidate gets a generous timeout for Bluetooth paging and authentication;
+        /// later candidates share the remaining time.
         /// </summary>
         public static async Task<Socket> ConnectAsync(BluetoothAddress address, int timeoutMs)
         {
@@ -122,6 +146,7 @@ namespace BluetoothChat
 
             var failures = new List<string>();
             var total = Stopwatch.StartNew();
+            DiagLog.Write("rfcomm", "connect " + BluetoothAddressUtil.Format(address) + " timeout=" + timeoutMs + "ms");
 
             for (int i = 0; i < ChannelCandidates.Length; i++)
             {
@@ -129,13 +154,19 @@ namespace BluetoothChat
                 if (remaining <= 300) break;
 
                 int channelsLeft = ChannelCandidates.Length - i;
-                int perTry = Math.Max(1000, remaining / channelsLeft);
+                int share = i == 0
+                    ? remaining / 2
+                    : remaining / Math.Min(channelsLeft, 4);
+                int perTry = Math.Max(2500, Math.Min(share, 8000));
+                if (perTry > remaining) perTry = remaining;
                 int channel = ChannelCandidates[i];
 
                 Socket socket = CreateSocket();
                 try
                 {
                     await ConnectOneAsync(socket, address, channel, perTry).ConfigureAwait(false);
+                    DiagLog.Write("rfcomm", "connected to " + BluetoothAddressUtil.Format(address) +
+                                           " on channel " + channel + " after " + total.ElapsedMilliseconds + "ms");
                     return socket;
                 }
                 catch (Exception ex)
@@ -145,8 +176,14 @@ namespace BluetoothChat
                 }
             }
 
+            string allFailures = string.Join(" | ", failures);
+            DiagLog.Write("rfcomm", "connect failed after " + total.ElapsedMilliseconds + "ms: " + allFailures);
+
+            string failureText = string.Join(" | ", failures.Take(8));
+            if (failures.Count > 8) failureText += " | ...";
+
             throw new IOException(Loc.NoChatHostAnswered(
-                address.ToString(), string.Join(", ", ChannelCandidates), string.Join(" | ", failures)));
+                BluetoothAddressUtil.Format(address), ChannelRangeText, failureText));
         }
 
         private static async Task ConnectOneAsync(Socket socket, BluetoothAddress address, int channel, int timeoutMs)

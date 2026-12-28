@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using Newtonsoft.Json;
@@ -23,7 +23,7 @@ namespace BluetoothChat
         public const string TypeGame = "GAME";
 
         /// <summary>Advertised in HELLO/NICK; older peers safely ignore extra fields and unknown frames.</summary>
-        public const string AppVersion = "1.8";
+        public const string AppVersion = "1.9";
         public const string CapTyping = "typing";
         public const string CapGames = "games";
         public const string CapSabotage = "sabotage";

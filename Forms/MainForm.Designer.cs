@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using BluetoothChat.Controls;
 
@@ -214,7 +214,7 @@ namespace BluetoothChat.Forms
             this.lblVersion.AutoSize = false;
             this.lblVersion.Location = new Point(1020, 66);
             this.lblVersion.Size = new Size(142, 34);
-            this.lblVersion.Text = "v1.8  ·  .NET 8";
+            this.lblVersion.Text = "v1.9  ·  .NET 8";
             this.lblVersion.ForeColor = Theme.TextFaint;
             this.lblVersion.Font = Theme.Ui(8.25F, FontStyle.Regular);
             this.lblVersion.TextAlign = ContentAlignment.MiddleRight;

@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace BluetoothChat.Controls
@@ -34,9 +35,17 @@ namespace BluetoothChat.Controls
                 Size = grid.Size
             };
             popup.Items.Add(host);
+            SynchronizationContext context = SynchronizationContext.Current;
             popup.Closed += (s, e) =>
             {
-                try { popup.Dispose(); } catch { }
+                // Dispose after the click message returns: ToolStripManager still references
+                // the active popup during mouse routing and throws if it is already disposed.
+                if (context != null)
+                {
+                    context.Post(_ => { try { if (!popup.IsDisposed) popup.Dispose(); } catch { } }, null);
+                    return;
+                }
+                try { if (!popup.IsDisposed) popup.Dispose(); } catch { }
             };
 
             popup.Show(anchor, new Point(0, -6), ToolStripDropDownDirection.AboveLeft);

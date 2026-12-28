@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace BluetoothChat.Controls
@@ -279,8 +280,9 @@ namespace BluetoothChat.Controls
             };
             _dropDown.Items.Add(host);
             _dropDown.Size = _list.Size;
-            _dropDown.Closed += (s, e) => CleanupDropDown();
-            _dropDown.Show(this, new Point(0, Height + 4));
+            ToolStripDropDown opened = _dropDown;
+            opened.Closed += (s, e) => OnDropDownClosed(opened);
+            opened.Show(this, new Point(0, Height + 4));
             _list.Focus();
         }
 
@@ -305,21 +307,47 @@ namespace BluetoothChat.Controls
 
         private void CloseDropDown()
         {
-            if (_dropDown == null) return;
-            try { _dropDown.Close(); } catch { }
-            CleanupDropDown();
-        }
-
-        private void CleanupDropDown()
-        {
             ToolStripDropDown d = _dropDown;
+            if (d == null) return;
             _dropDown = null;
             _list = null;
-            if (d != null)
-            {
-                try { d.Dispose(); } catch { }
-            }
+            try { d.Close(); } catch { }
+            DisposeDropDownLater(d);
             if (!IsDisposed) Invalidate();
+        }
+
+        private void OnDropDownClosed(ToolStripDropDown closed)
+        {
+            if (closed == null) return;
+            if (ReferenceEquals(_dropDown, closed))
+            {
+                _dropDown = null;
+                _list = null;
+            }
+            DisposeDropDownLater(closed);
+            if (!IsDisposed) Invalidate();
+        }
+
+        /// <summary>
+        /// Disposes a closed ToolStripDropDown after the current Windows message. ToolStripManager
+        /// still holds the active popup while mouse messages are being routed; disposing it inside
+        /// that same click throws ObjectDisposedException and closes the app.
+        /// </summary>
+        private static void DisposeDropDownLater(ToolStripDropDown dropDown)
+        {
+            if (dropDown == null || dropDown.IsDisposed) return;
+
+            SynchronizationContext context = SynchronizationContext.Current;
+            if (context != null)
+            {
+                context.Post(_ =>
+                {
+                    try { if (!dropDown.IsDisposed) dropDown.Dispose(); } catch { }
+                }, null);
+                return;
+            }
+
+            try { if (!dropDown.IsDisposed) dropDown.Dispose(); } catch { }
         }
 
         protected override void Dispose(bool disposing)
