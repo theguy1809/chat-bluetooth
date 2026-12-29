@@ -22,10 +22,14 @@ namespace BluetoothChat.Forms
         }
 
         private readonly ChatServer _server;
+        private readonly UserPreferences _prefs;
         private readonly Label _lblTitle = new Label();
         private readonly Label _lblSubtitle = new Label();
         private readonly Label _lblOpponent = new Label();
         private readonly Label _lblStatus = new Label();
+        private readonly Label _lblDifficulty = new Label();
+        private readonly Label _lblDifficultyValue = new Label();
+        private readonly ModernSlider _sldDifficulty = new ModernSlider();
         private readonly ModernButton _btnChess;
         private readonly ModernButton _btnCaro;
         private readonly ModernButton _btnTag;
@@ -69,9 +73,14 @@ namespace BluetoothChat.Forms
         private bool _closingHandled;
         private bool _inviteRowVisible = true;
 
-        public GamesForm(ChatServer server)
+        public GamesForm(ChatServer server) : this(server, null)
+        {
+        }
+
+        public GamesForm(ChatServer server, UserPreferences prefs)
         {
             _server = server ?? throw new ArgumentNullException(nameof(server));
+            _prefs = prefs;
 
             Text = Loc.GameWindowTitle;
             BackColor = Theme.Bg;
@@ -109,6 +118,25 @@ namespace BluetoothChat.Forms
             _lblStatus.TextAlign = ContentAlignment.MiddleLeft;
             _lblStatus.AutoEllipsis = true;
 
+            _lblDifficulty.AutoSize = false;
+            _lblDifficulty.Font = Theme.Ui(9f, FontStyle.Bold);
+            _lblDifficulty.ForeColor = Theme.TextMuted;
+            _lblDifficulty.BackColor = Color.Transparent;
+            _lblDifficulty.TextAlign = ContentAlignment.MiddleLeft;
+
+            _lblDifficultyValue.AutoSize = false;
+            _lblDifficultyValue.Font = Theme.Ui(9f, FontStyle.Bold);
+            _lblDifficultyValue.ForeColor = Theme.Text;
+            _lblDifficultyValue.BackColor = Color.Transparent;
+            _lblDifficultyValue.TextAlign = ContentAlignment.MiddleRight;
+
+            _sldDifficulty.Minimum = GameBot.MinChessDifficulty;
+            _sldDifficulty.Maximum = GameBot.MaxChessDifficulty;
+            _sldDifficulty.Value = _prefs != null
+                ? GameBot.ClampChessDifficulty(_prefs.ChessDifficulty)
+                : GameBot.ChessDifficulty;
+            GameBot.ChessDifficulty = _sldDifficulty.Value;
+
             _btnChess = MakeButton(ModernButtonStyle.Secondary);
             _btnCaro = MakeButton(ModernButtonStyle.Secondary);
             _btnTag = MakeButton(ModernButtonStyle.Secondary);
@@ -136,7 +164,8 @@ namespace BluetoothChat.Forms
 
             Controls.AddRange(new Control[]
             {
-                _lblTitle, _lblSubtitle, _lblOpponent, _lblStatus, _cboOpponent,
+                _lblTitle, _lblSubtitle, _lblOpponent, _lblStatus,
+                _lblDifficulty, _sldDifficulty, _lblDifficultyValue, _cboOpponent,
                 _btnChess, _btnCaro, _btnTag, _btnSabotage, _btnInvite, _btnResign, _btnRematch,
                 _btnSabTask, _btnSabStrike, _btnSabReport, _btnSabEmergency, _btnSabStart, _board, _sabBoard
             });
@@ -148,7 +177,13 @@ namespace BluetoothChat.Forms
             _btnInvite.Click += (s, e) => Invite();
             _btnResign.Click += (s, e) => Resign();
             _btnRematch.Click += (s, e) => Rematch();
-            _cboOpponent.SelectedIndexChanged += (s, e) => { RefreshStatus(); UpdateGameUi(); };
+            _cboOpponent.SelectedIndexChanged += (s, e) =>
+            {
+                RefreshStatus();
+                UpdateGameUi();
+                if (_layoutReady) LayoutControls();
+            };
+            _sldDifficulty.ValueChanged += (s, e) => OnDifficultyChanged();
             _board.CellClicked += OnBoardCellClicked;
             _sabBoard.RoomClicked += OnSabRoomClicked;
             _sabBoard.PlayerClicked += OnSabPlayerClicked;
@@ -308,8 +343,54 @@ namespace BluetoothChat.Forms
             _btnInvite.Visible = _inviteRowVisible;
 
             int statusY = rowY + rowH + S(10);
+            bool showDifficulty = _kind == GameKind.Chess && DemoOpponentSelected();
+            _lblDifficulty.Visible = showDifficulty;
+            _lblDifficultyValue.Visible = showDifficulty;
+            _sldDifficulty.Visible = showDifficulty;
+
+            int statusRight = w - pad;
+            if (showDifficulty)
+            {
+                _lblDifficulty.Text = Loc.ChessDifficultyLabel;
+                _lblDifficultyValue.Text = Loc.ChessDifficultyName(_sldDifficulty.Value);
+
+                int maxValueW = 0;
+                for (int i = GameBot.MinChessDifficulty; i <= GameBot.MaxChessDifficulty; i++)
+                    maxValueW = Math.Max(maxValueW, Measure(_lblDifficultyValue, Loc.ChessDifficultyName(i)));
+
+                int diffLabelW = Math.Max(S(56), Measure(_lblDifficulty, _lblDifficulty.Text) + S(4));
+                int diffValueW = Math.Max(S(48), maxValueW + S(4));
+                int diffSliderW = S(120);
+                int gapLabel = S(8);
+                int gapValue = S(6);
+                int gapStatus = S(12);
+                int minStatusW = S(120);
+                int availableW = Math.Max(S(240), w - pad * 2);
+                int maxDiffW = Math.Max(S(120), availableW - minStatusW - gapStatus);
+                int wanted = diffLabelW + gapLabel + diffSliderW + gapValue + diffValueW;
+                if (wanted > maxDiffW)
+                {
+                    int shrunk = Math.Max(S(64), diffSliderW - (wanted - maxDiffW));
+                    if (diffLabelW + gapLabel + shrunk + gapValue + diffValueW > maxDiffW)
+                        shrunk = Math.Max(S(40), maxDiffW - diffLabelW - gapLabel - gapValue - diffValueW);
+                    diffSliderW = shrunk;
+                }
+
+                int totalW = diffLabelW + gapLabel + diffSliderW + gapValue + diffValueW;
+                int diffX = Math.Max(pad, w - pad - totalW);
+                int diffY = statusY;
+                int diffH = S(28);
+                _lblDifficulty.Location = new Point(diffX, diffY);
+                _lblDifficulty.Size = new Size(diffLabelW, diffH);
+                _sldDifficulty.Location = new Point(diffX + diffLabelW + gapLabel, diffY);
+                _sldDifficulty.Size = new Size(diffSliderW, diffH);
+                _lblDifficultyValue.Location = new Point(diffX + diffLabelW + gapLabel + diffSliderW + gapValue, diffY);
+                _lblDifficultyValue.Size = new Size(diffValueW, diffH);
+                statusRight = Math.Max(pad + S(40), diffX - gapStatus);
+            }
+
             _lblStatus.Location = new Point(pad, statusY);
-            _lblStatus.Size = new Size(Math.Max(0, w - pad * 2), S(26));
+            _lblStatus.Size = new Size(Math.Max(0, statusRight - pad), S(26));
 
             int bottomH = S(36);
             int bottomY = h - pad - bottomH;
@@ -385,6 +466,7 @@ namespace BluetoothChat.Forms
             _btnSabotage.Text = Loc.GameName(GameKind.Sabotage);
             _btnResign.Text = Loc.GameResignButton;
             _btnRematch.Text = Loc.GameRematchButton;
+            UpdateDifficultyLabels();
             _board.Placeholder = Loc.GameBoardPlaceholder;
             UpdateGameButtons();
             _board.Invalidate();
@@ -461,6 +543,36 @@ namespace BluetoothChat.Forms
             return peer.AddressText;
         }
 
+        private bool DemoOpponentSelected()
+        {
+            var item = _cboOpponent.SelectedItem as PeerItem;
+            if (item != null)
+                return string.Equals(item.PeerId, ChatServer.DemoPeerId, StringComparison.OrdinalIgnoreCase);
+            return _activePeerId != null &&
+                   string.Equals(_activePeerId, ChatServer.DemoPeerId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void UpdateDifficultyLabels()
+        {
+            _lblDifficulty.Text = Loc.ChessDifficultyLabel;
+            _lblDifficultyValue.Text = Loc.ChessDifficultyName(_sldDifficulty.Value);
+            _sldDifficulty.AccessibleName = Loc.ChessDifficultyLabel;
+            _sldDifficulty.AccessibleDescription = _lblDifficultyValue.Text;
+        }
+
+        private void OnDifficultyChanged()
+        {
+            int level = GameBot.ClampChessDifficulty(_sldDifficulty.Value);
+            GameBot.ChessDifficulty = level;
+            UpdateDifficultyLabels();
+            if (_prefs != null)
+            {
+                _prefs.ChessDifficulty = level;
+                _prefs.Save();
+            }
+            if (_layoutReady) LayoutControls();
+        }
+
         private void RefreshOpponents()
         {
             if (IsDisposed || _cboOpponent == null) return;
@@ -510,6 +622,7 @@ namespace BluetoothChat.Forms
 
             RefreshStatus();
             UpdateGameUi();
+            if (_layoutReady) LayoutControls();
         }
 
         private void SetNotice(string text)

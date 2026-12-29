@@ -84,6 +84,7 @@ namespace BluetoothChat.Forms
             InitializeComponent();
 
             _prefs = UserPreferences.Load();
+            GameBot.ChessDifficulty = _prefs.ChessDifficulty;
             Loc.SetLanguage(Loc.ResolveLanguage(_prefs.Language));
             _updatesAllowed = !UpdateDisabledByArgs();
             _listBoldFont = new Font(lvChannels.Font, FontStyle.Bold);
@@ -700,7 +701,7 @@ namespace BluetoothChat.Forms
         {
             if (_gamesForm == null || _gamesForm.IsDisposed)
             {
-                _gamesForm = new GamesForm(_server);
+                _gamesForm = new GamesForm(_server, _prefs);
                 GamesForm form = _gamesForm;
                 _gamesForm.FormClosed += (s, e) =>
                 {

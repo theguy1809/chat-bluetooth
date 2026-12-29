@@ -1,4 +1,4 @@
-# Bluetooth Chat 1.9
+# Bluetooth Chat 1.10
 
 A Windows chat, file-transfer and mini-game app that works over classic Bluetooth RFCOMM.
 No Wi-Fi, router or internet connection is needed for chatting, files or games. Two PCs — or
@@ -6,14 +6,13 @@ one PC with the built-in **Demo Peer** — can chat in a public room, open priva
 files up to 10 MB, and play **Chess**, **Caro**, **Tag** or **Sabotage**.
 
 Built with C# / WinForms on .NET 8. Ships as a single self-contained `BluetoothChat.exe` for
-Windows 10/11 x64, so there is no runtime or installer to install. Version 1.9 keeps the
-Apple-inspired monochrome interface and fixes the popup crash when picking an emoji or a game
-opponent, adds nearby Bluetooth discovery, and makes Windows 10 ↔ Windows 11 RFCOMM listening
-and connecting more reliable.
+Windows 10/11 x64, so there is no runtime or installer to install. Version 1.10 keeps the
+Apple-inspired monochrome interface and adds a five-stop chess difficulty slider for the
+Demo Peer, from Very easy (random blunders) to Boss (deeper search).
 
 ## Download and run
 
-1. Download `BluetoothChat-1.9-win-x64.exe` from
+1. Download `BluetoothChat-1.10-win-x64.exe` from
    [Releases](https://github.com/theguy1809/chat-bluetooth/releases/latest).
 2. Double-click it. Windows SmartScreen may ask for confirmation because the exe is not
    code-signed.
@@ -64,6 +63,10 @@ Click **Games** in the top bar. Choose a tab, pick an opponent (a connected peer
 **Demo Peer**), then click **Invite**. The host is player 1 and moves first in the board
 games; the guest is player 2. Use **Resign** to concede (with confirmation) and **Rematch**
 for another round. Closing the game window during a live match resigns it.
+
+**Demo Peer chess difficulty** — with **Chess** selected and the **Demo Peer** as opponent, a
+slider beside the status line sets the bot to **Very easy**, **Easy**, **Normal**, **Hard** or
+**Boss**. The setting is remembered and can be changed mid-game before the bot's next move.
 
 | Game | Players | Rules |
 |---|---|---|
@@ -149,8 +152,8 @@ dotnet publish -c Release -r win-x64 --self-contained true `
 ```
 
 The result is `bin\Release\net8.0-windows\win-x64\publish\BluetoothChat.exe`, which can be
-renamed to `BluetoothChat-1.9-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
-to a GitHub release with a matching version tag (for example `v1.9`): the auto-updater compares
+renamed to `BluetoothChat-1.10-win-x64.exe` and copied to any Windows 10/11 x64 PC. Upload it
+to a GitHub release with a matching version tag (for example `v1.10`): the auto-updater compares
 that tag with the app version, downloads the `*-win-x64.exe` asset and verifies its SHA-256
 digest (the GitHub asset `digest`, or a `SHA256: <hex>` line in the release notes).
 

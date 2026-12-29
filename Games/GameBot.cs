@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
 
 namespace BluetoothChat
 {
@@ -7,6 +9,27 @@ namespace BluetoothChat
     public static class GameBot
     {
         private static readonly Random Rng = new Random();
+
+        public const int MinChessDifficulty = 0;
+        public const int MaxChessDifficulty = 4;
+        public const int DefaultChessDifficulty = 2;
+
+        private static int _chessDifficulty = DefaultChessDifficulty;
+
+        /// <summary>
+        /// Demo Peer chess strength: 0 = Very easy, 1 = Easy, 2 = Normal, 3 = Hard, 4 = Boss.
+        /// Written by the game-room slider and read by the background Demo Peer thread.
+        /// </summary>
+        public static int ChessDifficulty
+        {
+            get { return Volatile.Read(ref _chessDifficulty); }
+            set { Volatile.Write(ref _chessDifficulty, ClampChessDifficulty(value)); }
+        }
+
+        public static int ClampChessDifficulty(int value)
+        {
+            return Math.Max(MinChessDifficulty, Math.Min(MaxChessDifficulty, value));
+        }
 
         public static string ChooseMove(BoardGame game, int player)
         {
@@ -127,27 +150,61 @@ namespace BluetoothChat
 
         // ---------------------------------------------------------------- Chess
 
+        private const double ChessInfinity = 1000000000.0;
+        private const double ChessMateScore = 1000000.0;
+
+        private sealed class ChessSearchContext
+        {
+            public Stopwatch Clock;
+            public int BudgetMs;
+            public long Nodes;
+            public bool Aborted;
+        }
+
         private static string ChooseChess(ChessGame game, int player)
         {
             List<ChessMove> moves = game.LegalMovesForCurrent();
             if (moves.Count == 0) return null;
 
+            switch (ChessDifficulty)
+            {
+                case 0:
+                    // Very easy: mostly random, sometimes takes a free piece.
+                    if (moves.Count > 1 && Rng.NextDouble() < 0.45) return moves[Rng.Next(moves.Count)].Text;
+                    return ChooseChessOnePly(game, moves, player, 0.0, 350.0, 0.0, 0.25, 6.0);
+                case 1:
+                    // Easy: sees captures but often misses threats against its own pieces.
+                    if (moves.Count > 1 && Rng.NextDouble() < 0.10) return moves[Rng.Next(moves.Count)].Text;
+                    return ChooseChessOnePly(game, moves, player, 1.2, 55.0, 15.0, 0.7, 10.0);
+                case 2:
+                    // Normal: the classic one-ply opponent with hanging-piece caution.
+                    return ChooseChessOnePly(game, moves, player, 6.0, 4.0, 60.0, 1.0, 10.0);
+                case 3:
+                    return ChooseChessSearch(game, moves, 2, 400);
+                default:
+                    return ChooseChessSearch(game, moves, 3, 900);
+            }
+        }
+
+        private static string ChooseChessOnePly(ChessGame game, List<ChessMove> moves, int player,
+            double hangingWeight, double noise, double checkBonus, double centerWeight, double captureWeight)
+        {
             ChessMove best = moves[0];
             double bestScore = double.NegativeInfinity;
             foreach (ChessMove move in moves)
             {
                 int captured = game.PieceAt(move.ToRow, move.ToCol);
                 var clone = (ChessGame)game.Clone();
-                if (!clone.TryApplyMove(move.Text)) continue;
+                if (!clone.ApplyKnownLegal(move)) continue;
 
                 double score = 0;
                 if (clone.IsOver)
                 {
-                    if (clone.Winner == player) score += 1000000;
+                    if (clone.Winner == player) score += ChessMateScore;
                     else if (clone.Winner == 0) score += 200;
                     else score -= 5000;
                 }
-                if (!clone.IsOver && clone.InCheck(3 - player)) score += 60;
+                if (!clone.IsOver && clone.InCheck(3 - player)) score += checkBonus;
 
                 int capturedValue = ChessGame.PieceValue(captured);
                 if (capturedValue == 0 && Math.Abs(clone.PieceAt(move.ToRow, move.ToCol)) == ChessGame.Pawn &&
@@ -155,14 +212,14 @@ namespace BluetoothChat
                 {
                     capturedValue = 100; // en passant
                 }
-                score += capturedValue * 10;
-                if (move.Promotion == 'q') score += 800;
+                score += capturedValue * captureWeight;
+                if (move.Promotion == 'q') score += captureWeight * 80;
 
                 // Prefer central squares slightly.
-                score += (3.5 - Math.Abs(move.ToRow - 3.5)) + (3.5 - Math.Abs(move.ToCol - 3.5));
+                score += ((3.5 - Math.Abs(move.ToRow - 3.5)) + (3.5 - Math.Abs(move.ToCol - 3.5))) * centerWeight;
 
                 // Penalise pieces left hanging to the opponent's next capture.
-                if (!clone.IsOver)
+                if (hangingWeight > 0 && !clone.IsOver)
                 {
                     int worstLoss = 0;
                     foreach (ChessMove reply in clone.LegalMovesForCurrent())
@@ -170,10 +227,10 @@ namespace BluetoothChat
                         int v = ChessGame.PieceValue(clone.PieceAt(reply.ToRow, reply.ToCol));
                         if (v > worstLoss) worstLoss = v;
                     }
-                    score -= worstLoss * 6;
+                    score -= worstLoss * hangingWeight;
                 }
 
-                score += Rng.NextDouble() * 4;
+                score += Rng.NextDouble() * noise;
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -181,6 +238,167 @@ namespace BluetoothChat
                 }
             }
             return best.Text;
+        }
+
+        private static string ChooseChessSearch(ChessGame game, List<ChessMove> moves, int maxDepth, int budgetMs)
+        {
+            OrderChessMoves(game, moves);
+            string bestMove = moves[0].Text;
+            var clock = Stopwatch.StartNew();
+
+            for (int depth = 1; depth <= maxDepth; depth++)
+            {
+                var ctx = new ChessSearchContext { Clock = clock, BudgetMs = budgetMs };
+                double alpha = -ChessInfinity;
+                double bestScore = -ChessInfinity;
+                string iterationBest = null;
+                bool completed = true;
+
+                foreach (ChessMove move in moves)
+                {
+                    if (ctx.Aborted)
+                    {
+                        completed = false;
+                        break;
+                    }
+
+                    var next = (ChessGame)game.Clone();
+                    if (!next.ApplyKnownLegal(move)) continue;
+                    double score = -NegamaxChess(next, depth - 1, -ChessInfinity, -alpha, ctx);
+                    if (ctx.Aborted)
+                    {
+                        completed = false;
+                        break;
+                    }
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        iterationBest = move.Text;
+                    }
+                    if (score > alpha) alpha = score;
+                }
+
+                if (!completed || iterationBest == null) break;
+                bestMove = iterationBest;
+
+                if (bestScore >= ChessMateScore - 1000) break;
+                if (clock.ElapsedMilliseconds >= budgetMs) break;
+            }
+
+            return bestMove;
+        }
+
+        private static double NegamaxChess(ChessGame game, int depth, double alpha, double beta,
+                                           ChessSearchContext ctx)
+        {
+            int side = game.CurrentPlayer;
+            if (game.IsOver)
+            {
+                if (game.Winner == 0) return 0;
+                double mate = ChessMateScore + depth;
+                return game.Winner == side ? mate : -mate;
+            }
+            if (depth <= 0) return EvaluateChess(game, side);
+
+            ctx.Nodes++;
+            if ((ctx.Nodes & 127) == 0 && ctx.Clock.ElapsedMilliseconds >= ctx.BudgetMs)
+            {
+                ctx.Aborted = true;
+                return EvaluateChess(game, side);
+            }
+
+            List<ChessMove> moves = game.LegalMovesForCurrent();
+            if (moves.Count == 0) return EvaluateChess(game, side);
+            OrderChessMoves(game, moves);
+
+            double best = -ChessInfinity;
+            foreach (ChessMove move in moves)
+            {
+                var next = (ChessGame)game.Clone();
+                if (!next.ApplyKnownLegal(move)) continue;
+                double score = -NegamaxChess(next, depth - 1, -beta, -alpha, ctx);
+                if (ctx.Aborted) return best > -ChessInfinity ? best : EvaluateChess(game, side);
+                if (score > best) best = score;
+                if (best > alpha) alpha = best;
+                if (alpha >= beta) break;
+            }
+
+            return best > -ChessInfinity ? best : EvaluateChess(game, side);
+        }
+
+        private static void OrderChessMoves(ChessGame game, List<ChessMove> moves)
+        {
+            if (moves.Count < 2) return;
+            var scored = new List<KeyValuePair<ChessMove, double>>(moves.Count);
+            foreach (ChessMove move in moves)
+                scored.Add(new KeyValuePair<ChessMove, double>(move, ChessMoveOrderScore(game, move)));
+            scored.Sort((a, b) => b.Value.CompareTo(a.Value));
+            for (int i = 0; i < scored.Count; i++) moves[i] = scored[i].Key;
+        }
+
+        private static double ChessMoveOrderScore(ChessGame game, ChessMove move)
+        {
+            double score = 0;
+            int moving = game.PieceAt(move.FromRow, move.FromCol);
+            int victim = game.PieceAt(move.ToRow, move.ToCol);
+            if (victim != 0) score += 1000 + ChessGame.PieceValue(victim);
+            if (move.Promotion == 'q') score += 900;
+            if (Math.Abs(moving) == ChessGame.Pawn && move.FromCol != move.ToCol && victim == 0)
+                score += 1100; // en passant
+            if (Math.Abs(moving) == ChessGame.King && Math.Abs(move.ToCol - move.FromCol) == 2)
+                score += 60; // castling
+            score += 2.0 * ((3.5 - Math.Abs(move.ToRow - 3.5)) + (3.5 - Math.Abs(move.ToCol - 3.5)));
+            return score;
+        }
+
+        private static double EvaluateChess(ChessGame game, int perspective)
+        {
+            double total = 0;
+            for (int r = 0; r < 8; r++)
+            {
+                for (int c = 0; c < 8; c++)
+                {
+                    int piece = game.PieceAt(r, c);
+                    if (piece == 0) continue;
+                    int owner = ChessGame.SideOf(piece);
+                    int type = Math.Abs(piece);
+                    double value = ChessGame.PieceValue(piece);
+                    double center = (3.5 - Math.Abs(r - 3.5)) + (3.5 - Math.Abs(c - 3.5));
+
+                    switch (type)
+                    {
+                        case ChessGame.Pawn:
+                        {
+                            int advance = owner == ChessGame.White ? 6 - r : r - 1;
+                            if (advance < 0) advance = 0;
+                            if (advance > 5) advance = 5;
+                            value += advance * 9 + center * 1.5;
+                            break;
+                        }
+                        case ChessGame.Knight:
+                            value += center * 14;
+                            break;
+                        case ChessGame.Bishop:
+                            value += center * 9;
+                            break;
+                        case ChessGame.Rook:
+                            value += (c == 3 || c == 4 ? 8 : 0) + center * 1.5;
+                            break;
+                        case ChessGame.Queen:
+                            value += center * 4;
+                            break;
+                        case ChessGame.King:
+                        {
+                            int homeRow = owner == ChessGame.White ? 7 : 0;
+                            value += r == homeRow ? 14 : -Math.Abs(r - homeRow) * 10;
+                            break;
+                        }
+                    }
+
+                    total += owner == perspective ? value : -value;
+                }
+            }
+            return total;
         }
 
         // ---------------------------------------------------------------- Tag

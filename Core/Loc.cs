@@ -548,6 +548,18 @@ namespace BluetoothChat
             }
         }
         public static string GameOpponentLabel { get { return P("Opponent", "Đối thủ"); } }
+        public static string ChessDifficultyLabel { get { return P("Chess difficulty", "Độ khó cờ vua"); } }
+        public static string ChessDifficultyName(int level)
+        {
+            switch (Math.Max(GameBot.MinChessDifficulty, Math.Min(GameBot.MaxChessDifficulty, level)))
+            {
+                case 0: return P("Very easy", "Rất dễ");
+                case 1: return P("Easy", "Dễ");
+                case 2: return P("Normal", "Thường");
+                case 3: return P("Hard", "Khó");
+                default: return P("Boss", "Trùm");
+            }
+        }
         public static string GameInviteButton { get { return P("Invite to play", "Mời chơi"); } }
         public static string GameWaitingButton { get { return P("Waiting…", "Đang chờ…"); } }
         public static string GameResignButton { get { return P("Resign", "Xin thua"); } }

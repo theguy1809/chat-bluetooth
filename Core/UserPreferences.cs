@@ -31,6 +31,9 @@ namespace BluetoothChat
         [JsonProperty("windowHeight")]
         public int WindowHeight { get; set; }
 
+        [JsonProperty("chessDifficulty")]
+        public int ChessDifficulty { get; set; } = GameBot.DefaultChessDifficulty;
+
         public static UserPreferences Load()
         {
             return LoadFrom(AppSettings.PreferencesFile);
@@ -48,6 +51,7 @@ namespace BluetoothChat
                     {
                         prefs.Nickname = prefs.Nickname ?? string.Empty;
                         prefs.Language = Loc.Normalize(prefs.Language);
+                        prefs.ChessDifficulty = GameBot.ClampChessDifficulty(prefs.ChessDifficulty);
                         return prefs;
                     }
                 }

@@ -630,5 +630,21 @@ namespace BluetoothChat
             UpdateGameState();
             return true;
         }
+
+        /// <summary>
+        /// Applies a move that was already produced by <see cref="LegalMovesForCurrent"/>.
+        /// Used by the chess search so each node does not regenerate all legal moves twice.
+        /// </summary>
+        internal bool ApplyKnownLegal(ChessMove moveToApply)
+        {
+            if (IsOver) return false;
+            ApplyInternal(moveToApply);
+            LastFromRow = moveToApply.FromRow;
+            LastFromCol = moveToApply.FromCol;
+            LastToRow = moveToApply.ToRow;
+            LastToCol = moveToApply.ToCol;
+            UpdateGameState();
+            return true;
+        }
     }
 }
