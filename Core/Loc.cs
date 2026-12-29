@@ -591,6 +591,14 @@ namespace BluetoothChat
         public static string GameRoleIt { get { return P("chaser", "quân đuổi"); } }
         public static string GameRoleRunner { get { return P("runner", "người chạy"); } }
         public static string GameCheckSuffix { get { return P(" — check!", " — chiếu tướng!"); } }
+        public static string GamePreMoveHint { get { return P(" · pre-move: pick a piece", " · đi trước: chọn quân"); } }
+        public static string GamePreMovePicking { get { return P("Pre-move: choose a destination (Esc or right-click cancels)", "Đi trước: chọn ô đến (Esc hoặc chuột phải để huỷ)"); } }
+        public static string GamePreMoveQueued(string move, string opponent)
+        {
+            return P("Pre-move " + move + " — waiting for " + opponent + "… (Esc or right-click cancels)",
+                     "Đi trước " + move + " — chờ " + opponent + "… (Esc hoặc chuột phải để huỷ)");
+        }
+        public static string GamePreMoveCancelled { get { return P("Pre-move cancelled — that move is not legal after the opponent's move.", "Đã huỷ đi trước — nước đi không hợp lệ sau nước của đối thủ."); } }
 
         // results
         public static string GameResultCheckmate(bool youWin, string opponent)

@@ -53,6 +53,7 @@ namespace BluetoothChat.Forms
         private string _activePeerId;
         private string _opponentName = string.Empty;
         private bool _rematchPending;
+        private string _premoveText;
 
         // Sabotage: the host runs _sab and broadcasts per-player snapshots; guests render _sabSnap.
         private SabotageGame _sab;
@@ -185,6 +186,7 @@ namespace BluetoothChat.Forms
             };
             _sldDifficulty.ValueChanged += (s, e) => OnDifficultyChanged();
             _board.CellClicked += OnBoardCellClicked;
+            _board.CancelClicked += CancelChessPreMove;
             _sabBoard.RoomClicked += OnSabRoomClicked;
             _sabBoard.PlayerClicked += OnSabPlayerClicked;
             _sabBoard.VoteClicked += OnSabVoteClicked;
@@ -240,6 +242,17 @@ namespace BluetoothChat.Forms
         {
             base.OnHandleCreated(e);
             Theme.ApplyDarkTitleBar(this);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && _game != null && _game.Kind == GameKind.Chess && !_game.IsOver &&
+                (_premoveText != null || _board.SelectedRow >= 0))
+            {
+                CancelChessPreMove();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         protected override void OnLoad(EventArgs e)
@@ -513,6 +526,7 @@ namespace BluetoothChat.Forms
                 _game = null;
                 _activePeerId = null;
                 _rematchPending = false;
+                _premoveText = null;
                 _board.SetGame(null, BoardGame.PlayerHost);
                 _board.Invalidate();
             }
@@ -625,10 +639,10 @@ namespace BluetoothChat.Forms
             if (_layoutReady) LayoutControls();
         }
 
-        private void SetNotice(string text)
+        private void SetNotice(string text, int seconds = 6)
         {
             _notice = text;
-            _noticeUntil = string.IsNullOrEmpty(text) ? DateTime.MinValue : DateTime.UtcNow.AddSeconds(6);
+            _noticeUntil = string.IsNullOrEmpty(text) ? DateTime.MinValue : DateTime.UtcNow.AddSeconds(seconds);
             RefreshStatus();
         }
 
@@ -655,6 +669,7 @@ namespace BluetoothChat.Forms
                 if (active == null && _game != null && !_game.IsOver)
                 {
                     _game.EndEarly(_myPlayer, "disconnect");
+                    ClearPreMoveState();
                     _board.Invalidate();
                     RefreshStatus();
                     UpdateGameUi();
@@ -781,7 +796,7 @@ namespace BluetoothChat.Forms
                 if (_game != null && !_game.IsOver)
                 {
                     _game.EndEarly(_myPlayer, "disconnect");
-                    _board.ClearSelection();
+                    ClearPreMoveState();
                     _board.Invalidate();
                 }
                 _rematchPending = false;
@@ -1013,6 +1028,7 @@ namespace BluetoothChat.Forms
                 {
                     _board.ClearSelection();
                     _board.Invalidate();
+                    if (_game.Kind == GameKind.Chess) TryExecutePreMove();
                     RefreshStatus();
                     UpdateGameUi();
                 }
@@ -1023,7 +1039,7 @@ namespace BluetoothChat.Forms
             {
                 if (_game == null || _game.IsOver) return;
                 _game.EndEarly(_myPlayer, "resign");
-                _board.ClearSelection();
+                ClearPreMoveState();
                 _board.Invalidate();
                 RefreshStatus();
                 UpdateGameUi();
@@ -1096,6 +1112,7 @@ namespace BluetoothChat.Forms
             _opponentName = string.IsNullOrWhiteSpace(peerName) ? "?" : peerName;
             _myPlayer = myPlayer;
             _rematchPending = false;
+            _premoveText = null;
             _notice = null;
             _noticeUntil = DateTime.MinValue;
 
@@ -1142,6 +1159,7 @@ namespace BluetoothChat.Forms
             if (_game == null) return;
             _game = GameKinds.Create(_kind);
             _rematchPending = false;
+            _premoveText = null;
             _notice = null;
             _noticeUntil = DateTime.MinValue;
             _board.SetGame(_game, _myPlayer);
@@ -1194,6 +1212,7 @@ namespace BluetoothChat.Forms
                 _game = null;
                 _activePeerId = null;
                 _rematchPending = false;
+                _premoveText = null;
                 _board.SetGame(null, BoardGame.PlayerHost);
             }
 
@@ -1226,7 +1245,7 @@ namespace BluetoothChat.Forms
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
 
             _game.EndEarly(3 - _myPlayer, "resign");
-            _board.ClearSelection();
+            ClearPreMoveState();
             _board.Invalidate();
             SendGame(_activePeerId, new GameMessage { Action = GameActions.Resign, Game = GameKinds.ToWire(_kind) });
             RefreshStatus();
@@ -1807,11 +1826,58 @@ namespace BluetoothChat.Forms
         private void OnBoardCellClicked(int row, int col)
         {
             if (_game == null || _game.IsOver || _activePeerId == null) return;
-            if (_game.CurrentPlayer != _myPlayer) return;
 
             if (_game.Kind == GameKind.Chess)
             {
-                var chess = (ChessGame)_game;
+                OnChessCellClicked(row, col);
+                return;
+            }
+
+            if (_game.CurrentPlayer != _myPlayer) return;
+
+            if (_game.Kind == GameKind.Caro)
+            {
+                string move = CaroGame.CellText(row, col);
+                if (_game.TryApplyMove(move))
+                {
+                    _board.ClearSelection();
+                    _board.Invalidate();
+                    SendGame(_activePeerId, new GameMessage { Action = GameActions.Move, Move = move });
+                    RefreshStatus();
+                    UpdateGameUi();
+                }
+                return;
+            }
+
+            string tagMove = TagGame.CellText(row, col);
+            if (_game.TryApplyMove(tagMove))
+            {
+                _board.ClearSelection();
+                _board.Invalidate();
+                SendGame(_activePeerId, new GameMessage { Action = GameActions.Move, Move = tagMove });
+                RefreshStatus();
+                UpdateGameUi();
+            }
+        }
+
+        private void OnChessCellClicked(int row, int col)
+        {
+            var chess = (ChessGame)_game;
+
+            if (_game.CurrentPlayer == _myPlayer)
+            {
+                if (_notice == Loc.GamePreMoveCancelled)
+                {
+                    _notice = null;
+                    _noticeUntil = DateTime.MinValue;
+                    RefreshStatus();
+                }
+                if (_premoveText != null)
+                {
+                    _premoveText = null;
+                    _board.ClearPreMove();
+                }
+
                 int selRow = _board.SelectedRow, selCol = _board.SelectedCol;
                 if (selRow == row && selCol == col)
                 {
@@ -1854,29 +1920,108 @@ namespace BluetoothChat.Forms
                 return;
             }
 
-            if (_game.Kind == GameKind.Caro)
+            // Opponent's turn: queue, replace or cancel a premove. Any board click while a
+            // premove is queued clears it first; clicking one of our pieces then starts a new one.
+            bool hadPreMove = _premoveText != null;
+            if (hadPreMove)
             {
-                string move = CaroGame.CellText(row, col);
-                if (_game.TryApplyMove(move))
-                {
-                    _board.ClearSelection();
-                    _board.Invalidate();
-                    SendGame(_activePeerId, new GameMessage { Action = GameActions.Move, Move = move });
-                    RefreshStatus();
-                    UpdateGameUi();
-                }
-                return;
+                _premoveText = null;
+                _board.ClearPreMove();
+                _board.ClearSelection();
             }
 
-            string tagMove = TagGame.CellText(row, col);
-            if (_game.TryApplyMove(tagMove))
+            int preSelRow = _board.SelectedRow, preSelCol = _board.SelectedCol;
+            if (preSelRow == row && preSelCol == col)
             {
                 _board.ClearSelection();
                 _board.Invalidate();
-                SendGame(_activePeerId, new GameMessage { Action = GameActions.Move, Move = tagMove });
                 RefreshStatus();
-                UpdateGameUi();
+                return;
             }
+
+            if (preSelRow >= 0)
+            {
+                ChessMove? move = chess.FindPreMove(preSelRow, preSelCol, row, col, _myPlayer);
+                if (move != null)
+                {
+                    string text = move.Value.Text;
+                    _premoveText = text;
+                    ChessMove parsed;
+                    if (ChessMove.TryParse(text, out parsed))
+                        _board.SetPreMove(parsed.FromRow, parsed.FromCol, parsed.ToRow, parsed.ToCol);
+                    _board.ClearSelection();
+                    _board.Invalidate();
+                    RefreshStatus();
+                    return;
+                }
+            }
+
+            int prePiece = chess.PieceAt(row, col);
+            if (prePiece != 0 && ChessGame.SideOf(prePiece) == _myPlayer)
+            {
+                List<GameCell> targets = chess.PreMoveTargetsFrom(row, col, _myPlayer);
+                if (targets.Count > 0) _board.SetSelection(row, col, targets);
+                else _board.ClearSelection();
+                _board.Invalidate();
+                RefreshStatus();
+            }
+            else if (preSelRow >= 0 || hadPreMove)
+            {
+                _board.ClearSelection();
+                _board.Invalidate();
+                RefreshStatus();
+            }
+        }
+
+        private void ClearPreMoveState()
+        {
+            _premoveText = null;
+            _board.ClearPreMove();
+            _board.ClearSelection();
+        }
+
+        private void CancelChessPreMove()
+        {
+            if (_game == null || _game.Kind != GameKind.Chess || _game.IsOver) return;
+            if (_premoveText == null && _board.SelectedRow < 0) return;
+            ClearPreMoveState();
+            _board.Invalidate();
+            RefreshStatus();
+        }
+
+        private void TryExecutePreMove()
+        {
+            if (string.IsNullOrEmpty(_premoveText)) return;
+            string text = _premoveText;
+            _premoveText = null;
+            _board.ClearPreMove();
+            _board.ClearSelection();
+
+            if (_game == null || _game.Kind != GameKind.Chess || _game.IsOver || _game.CurrentPlayer != _myPlayer)
+            {
+                _board.Invalidate();
+                return;
+            }
+
+            if (_game.TryApplyMove(text))
+            {
+                _board.Invalidate();
+                SendGame(_activePeerId, new GameMessage { Action = GameActions.Move, Move = text });
+                return;
+            }
+
+            _board.Invalidate();
+            if (!_game.IsOver) SetNotice(Loc.GamePreMoveCancelled, 3);
+        }
+
+        private static string FormatChessMove(string text)
+        {
+            ChessMove move;
+            if (!ChessMove.TryParse(text, out move)) return text;
+            string formatted = ((char)('a' + move.FromCol)).ToString() + (8 - move.FromRow) +
+                               "→" + (char)('a' + move.ToCol) + (8 - move.ToRow);
+            if (move.Promotion != '\0') formatted += "=" + char.ToUpperInvariant(move.Promotion);
+            return formatted;
         }
 
         // ---------------------------------------------------------------- state -> UI
@@ -2032,6 +2177,23 @@ namespace BluetoothChat.Forms
                 else
                 {
                     text = DescribeTurn();
+                    if (_game.Kind == GameKind.Chess && _game.CurrentPlayer != _myPlayer)
+                    {
+                        if (_premoveText != null)
+                        {
+                            text = Loc.GamePreMoveQueued(FormatChessMove(_premoveText), OpponentDisplayName());
+                            color = Theme.Text;
+                        }
+                        else if (_board.SelectedRow >= 0)
+                        {
+                            text = Loc.GamePreMovePicking;
+                            color = Theme.Text;
+                        }
+                        else
+                        {
+                            text += Loc.GamePreMoveHint;
+                        }
+                    }
                 }
             }
             else if (_cboOpponent.Items.Count == 0)

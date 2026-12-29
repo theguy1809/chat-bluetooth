@@ -16,6 +16,7 @@ namespace BluetoothChat.Controls
         private int _myPlayer = BoardGame.PlayerHost;
         private int _selRow = -1, _selCol = -1;
         private readonly List<GameCell> _targets = new List<GameCell>();
+        private int _preFromRow = -1, _preFromCol = -1, _preToRow = -1, _preToCol = -1;
         private int _hoverRow = -1, _hoverCol = -1;
         private RectangleF _boardRect;
         private float _cell;
@@ -23,6 +24,7 @@ namespace BluetoothChat.Controls
         private string _placeholder = string.Empty;
 
         public event Action<int, int> CellClicked;
+        public event Action CancelClicked;
 
         public GameBoard()
         {
@@ -55,6 +57,7 @@ namespace BluetoothChat.Controls
             _game = game;
             _myPlayer = myPlayer;
             ClearSelection();
+            ClearPreMove();
             _hoverRow = _hoverCol = -1;
             Invalidate();
         }
@@ -76,6 +79,27 @@ namespace BluetoothChat.Controls
 
         public int SelectedRow { get { return _selRow; } }
         public int SelectedCol { get { return _selCol; } }
+
+        public void SetPreMove(int fromRow, int fromCol, int toRow, int toCol)
+        {
+            _preFromRow = fromRow;
+            _preFromCol = fromCol;
+            _preToRow = toRow;
+            _preToCol = toCol;
+            Invalidate();
+        }
+
+        public void ClearPreMove()
+        {
+            if (_preFromRow < 0 && _preFromCol < 0 && _preToRow < 0 && _preToCol < 0) return;
+            _preFromRow = _preFromCol = _preToRow = _preToCol = -1;
+            Invalidate();
+        }
+
+        public bool HasPreMove
+        {
+            get { return _preFromRow >= 0 && _preFromCol >= 0 && _preToRow >= 0 && _preToCol >= 0; }
+        }
 
         // ---------------------------------------------------------------- geometry + input
 
@@ -156,6 +180,12 @@ namespace BluetoothChat.Controls
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Right)
+            {
+                Action cancel = CancelClicked;
+                if (cancel != null) cancel();
+                return;
+            }
             if (e.Button != MouseButtons.Left) return;
             int row, col;
             if (!TryCellAt(e.Location, out row, out col)) return;
@@ -259,6 +289,14 @@ namespace BluetoothChat.Controls
                 using (var brush = new SolidBrush(Color.FromArgb(128, 255, 255, 255)))
                     FillChessCell(g, brush, _selRow, _selCol, flip, x0, y0, cell);
             }
+            if (HasPreMove)
+            {
+                using (var brush = new SolidBrush(Color.FromArgb(96, 255, 255, 255)))
+                {
+                    FillChessCell(g, brush, _preFromRow, _preFromCol, flip, x0, y0, cell);
+                    FillChessCell(g, brush, _preToRow, _preToCol, flip, x0, y0, cell);
+                }
+            }
 
             // Check highlight on the king in check.
             if (chess.InCheck(chess.CurrentPlayer))
@@ -305,6 +343,47 @@ namespace BluetoothChat.Controls
                     PointF center = ChessCenter(r, c, flip, x0, y0, cell);
                     PaintChessPiece(g, piece, center, cell);
                 }
+            }
+
+            // Queued premove: an arrow over the pieces shows where the move will go.
+            if (HasPreMove)
+                PaintChessPreMoveArrow(g, flip, x0, y0, cell);
+        }
+
+        private void PaintChessPreMoveArrow(Graphics g, bool flip, float x0, float y0, float cell)
+        {
+            PointF from = ChessCenter(_preFromRow, _preFromCol, flip, x0, y0, cell);
+            PointF to = ChessCenter(_preToRow, _preToCol, flip, x0, y0, cell);
+            float dx = to.X - from.X, dy = to.Y - from.Y;
+            float length = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (length < 1f) return;
+
+            float ux = dx / length, uy = dy / length;
+            float startInset = cell * 0.30f;
+            float endInset = cell * 0.18f;
+            float head = Math.Max(7f * Sc(), cell * 0.26f);
+            float wing = head * 0.62f;
+
+            var start = new PointF(from.X + ux * startInset, from.Y + uy * startInset);
+            var end = new PointF(to.X - ux * endInset, to.Y - uy * endInset);
+            var left = new PointF(end.X - ux * head - uy * wing, end.Y - uy * head + ux * wing);
+            var right = new PointF(end.X - ux * head + uy * wing, end.Y - uy * head - ux * wing);
+
+            using (var halo = new Pen(Color.FromArgb(150, 0, 0, 0), Math.Max(5f * Sc(), cell * 0.17f)))
+            using (var line = new Pen(Color.FromArgb(235, 255, 255, 255), Math.Max(2.5f * Sc(), cell * 0.075f)))
+            {
+                halo.StartCap = halo.EndCap = LineCap.Round;
+                halo.LineJoin = LineJoin.Round;
+                line.StartCap = line.EndCap = LineCap.Round;
+                line.LineJoin = LineJoin.Round;
+
+                g.DrawLine(halo, start, end);
+                g.DrawLine(halo, end, left);
+                g.DrawLine(halo, end, right);
+
+                g.DrawLine(line, start, end);
+                g.DrawLine(line, end, left);
+                g.DrawLine(line, end, right);
             }
         }
 

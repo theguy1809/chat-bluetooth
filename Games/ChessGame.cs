@@ -548,6 +548,55 @@ namespace BluetoothChat
             return null;
         }
 
+        /// <summary>
+        /// Pseudo-legal moves for one of <paramref name="side"/>'s pieces while planning a premove
+        /// during the opponent's turn. Turn order and check safety are deliberately ignored here:
+        /// the queued move is validated against the real position once the opponent has moved.
+        /// </summary>
+        public List<ChessMove> PreMoveMovesFrom(int row, int col, int side)
+        {
+            var result = new List<ChessMove>();
+            if (IsOver) return result;
+            int piece = _board[row, col];
+            if (piece == 0 || SideOf(piece) != side) return result;
+
+            foreach (ChessMove move in PseudoMoves(side))
+            {
+                if (move.FromRow != row || move.FromCol != col) continue;
+                int target = _board[move.ToRow, move.ToCol];
+                if (target != 0 && Math.Abs(target) == King) continue; // never queue capturing a king
+                result.Add(move);
+            }
+            return result;
+        }
+
+        /// <summary>Distinct destination squares for a premove piece (for board hints).</summary>
+        public List<GameCell> PreMoveTargetsFrom(int row, int col, int side)
+        {
+            var targets = new List<GameCell>();
+            foreach (ChessMove move in PreMoveMovesFrom(row, col, side))
+            {
+                bool exists = false;
+                foreach (GameCell cell in targets)
+                {
+                    if (cell.Row == move.ToRow && cell.Col == move.ToCol) { exists = true; break; }
+                }
+                if (!exists) targets.Add(new GameCell(move.ToRow, move.ToCol));
+            }
+            return targets;
+        }
+
+        /// <summary>Returns the premove for the click, auto-promoting to a queen when needed.</summary>
+        public ChessMove? FindPreMove(int fromRow, int fromCol, int toRow, int toCol, int side)
+        {
+            foreach (ChessMove move in PreMoveMovesFrom(fromRow, fromCol, side))
+            {
+                if (move.ToRow != toRow || move.ToCol != toCol) continue;
+                if (move.Promotion == '\0' || move.Promotion == 'q') return move;
+            }
+            return null;
+        }
+
         private bool IsInsufficientMaterial()
         {
             int minors = 0;
